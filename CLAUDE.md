@@ -1,0 +1,108 @@
+# WordDeck — Project Instructions for Claude
+
+## What this is
+A personal vocabulary app for one user (me), used on an iPhone as a home-screen web app (PWA).
+1. I look up an English word and see its main definition and synonyms.
+2. Every word I look up is automatically saved to a built-in flashcard deck.
+3. I review the deck with Anki-style spaced repetition, in either direction:
+   - **Word → Definition** (see the word, recall the meaning)
+   - **Definition → Word** (see the meaning, recall the word)
+
+It's a personal app, but it should look and feel like a polished, native iOS app.
+
+## About me (how to work with me)
+- I'm not a developer. I know basic PowerShell and Python, and I have an IT/MSP background.
+- I want to build technical fluency as we go. When you introduce a new concept (e.g. API, IndexedDB, service worker, commit, pull request), explain it in 1–3 plain-language sentences.
+- At the end of each work session, give me a short summary: what changed, how to test it on my phone, and anything I need to do (e.g. merge a pull request).
+- Build **one milestone at a time**. Don't start the next milestone until I confirm the current one works on my phone.
+- Ask before adding any third-party library, framework, or build tool.
+
+## Tech stack (keep it simple)
+- **Plain HTML, CSS, and JavaScript.** No framework, no build step, no npm. Files are served as-is by GitHub Pages.
+- **Hosting:** GitHub Pages from the `main` branch, repo root. App URL: `https://<username>.github.io/<repo>/`
+- **Storage:** IndexedDB (via a small wrapper module in `js/db.js`). All data lives on the phone.
+- **Dictionary:** Free Dictionary API — `https://api.dictionaryapi.dev/api/v2/entries/en/<word>`
+  - Returns `meanings[]`, each with `partOfSpeech`, `definitions[]`, and `synonyms[]`. A 404 means the word wasn't found.
+- **Offline:** A service worker caches the app shell so reviewing works offline. Lookups need internet.
+- **PWA:** `manifest.json` + app icons + Apple meta tags so it installs to the iOS home screen and opens full-screen.
+- Use relative paths everywhere (the app lives in a subfolder on GitHub Pages).
+
+## Suggested file structure
+```
+index.html
+manifest.json
+sw.js              # service worker
+css/styles.css
+js/app.js          # navigation / screen switching
+js/db.js           # IndexedDB wrapper
+js/dictionary.js   # API calls + parsing
+js/srs.js          # SM-2 scheduling (pure functions, no UI)
+js/review.js       # review screen logic
+js/deck.js         # deck list screen logic
+icons/             # app icons (180x180 apple-touch-icon, 192, 512)
+```
+
+## Data model
+One record per word:
+```js
+{
+  id: "serendipity",          // lowercase word, used as key
+  word: "serendipity",
+  partOfSpeech: "noun",
+  definition: "The occurrence of events by chance in a happy way.",  // main definition
+  synonyms: ["chance", "fluke"],    // up to ~5, may be empty
+  addedAt: 1764200000000,
+  lookupCount: 1,                   // bump if I look it up again
+  cards: {
+    forward: { due, interval, ease, reps, lapses },   // word -> definition
+    reverse: { due, interval, ease, reps, lapses }    // definition -> word
+  }
+}
+```
+- "Main definition" = first definition of the first meaning. Gather synonyms from that meaning first, then from its definitions; dedupe.
+- Looking up a word that's already saved should **not** reset its review progress. Just bump `lookupCount` and show a small "Already in your deck" note.
+- The two directions are scheduled independently, like Anki's "Basic (and reversed card)".
+
+## Spaced repetition (SM-2, Anki-style)
+Put this in `js/srs.js` as pure functions so the logic is easy to test.
+- New card: `interval = 0`, `ease = 2.5`, `reps = 0`, due now.
+- Four answer buttons: **Again / Hard / Good / Easy**.
+  - Again: `lapses += 1`, `reps = 0`, `ease -= 0.2` (min 1.3), due in 10 minutes.
+  - Hard: `interval = max(1, interval * 1.2)`, `ease -= 0.15` (min 1.3).
+  - Good: first rep → 1 day, second rep → 3 days, then `interval * ease`.
+  - Easy: like Good × 1.3, and `ease += 0.15`.
+- Round intervals to whole days and add slight random fuzz (±5%) for intervals over 3 days.
+- Show the next interval on each button (e.g. "Good · 3d").
+- Daily limit: at most 20 new cards per day (make this a setting later).
+
+## Screens (bottom tab bar, iOS style)
+1. **Look Up** — a large search field at top with autofocus. Results show the word, part of speech, main definition, and synonym "chips". Tapping a synonym looks it up. Show a confirmation that the word was saved.
+2. **Review** — a header with "X due" count and a mode picker (Word → Def / Def → Word / Mixed). Card front → tap to reveal → answer buttons. In Def → Word mode, offer an optional hint (first letter + length). End with a "Done for today" state.
+3. **Deck** — a searchable list of saved words with their due status. Tap to see/edit a card. Swipe or button to delete (with confirm).
+4. **Settings** (can live inside the Deck tab) — export the deck as a JSON backup, import a backup, set the new-cards-per-day limit.
+
+## Design principles
+- Feels native to iOS: system font stack (`-apple-system, system-ui`), large titles, generous spacing, rounded cards, subtle shadows.
+- Supports **light and dark mode** via `prefers-color-scheme`.
+- Respects safe areas (`env(safe-area-inset-*)`), especially the notch and home indicator.
+- Tap targets at least 44×44 px. Make it easy to use one-handed: key buttons sit in the lower half of the screen.
+- Smooth, short transitions (card flip, screen change). Respect `prefers-reduced-motion`.
+- One accent color, used sparingly. Clean, calm, readable typography: the definition is the hero.
+- Friendly empty states and error states (no internet, word not found).
+
+## Milestones
+1. **Skeleton** — installable PWA with the tab bar and three empty screens, deployed to GitHub Pages. Include install instructions for iPhone.
+2. **Look Up** — dictionary search showing the definition and synonyms, with loading and error states.
+3. **Auto-save** — IndexedDB storage; every lookup is saved; the Deck tab lists saved words.
+4. **Review** — flip cards in both directions plus Mixed mode, with basic Again/Good grading.
+5. **Spaced repetition** — full SM-2 with four buttons, due counts, and the daily new-card limit.
+6. **Backup** — JSON export/import. (iOS can clear web app data, so this matters.)
+7. **Polish** — animations, edit card, small stats (streak, cards reviewed today), app icon.
+
+## Gotchas to remember
+- **Service worker caching:** bump the cache version in `sw.js` on every release, or my phone will keep showing the old version. Mention it in the summary whenever you do.
+- iOS only keeps home-screen web app data reliably if the app is opened from the home screen icon, not a Safari tab.
+- Test layouts at iPhone width (~390px) first.
+
+## Progress log
+(Claude: append a one-line entry here at the end of each milestone.)
