@@ -1,0 +1,194 @@
+/* ==========================================================
+   WordDeck styles
+   iOS-style look: system font, large titles, light/dark mode,
+   safe-area padding for the notch and home indicator.
+   ========================================================== */
+
+:root {
+  /* Colors (light mode) — modeled on iOS system colors */
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --text: #000000;
+  --text-secondary: rgba(60, 60, 67, 0.6);
+  --separator: rgba(60, 60, 67, 0.18);
+  --accent: #5e5ce6;            /* the one accent color (indigo) */
+  --tab-inactive: #8e8e93;
+  --bar-bg: rgba(249, 249, 249, 0.85);
+
+  --radius: 14px;
+  --tab-height: 50px;
+  --font: -apple-system, system-ui, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --text: #ffffff;
+    --text-secondary: rgba(235, 235, 245, 0.6);
+    --separator: rgba(84, 84, 88, 0.6);
+    --accent: #7d7aff;
+    --tab-inactive: #8e8e93;
+    --bar-bg: rgba(22, 22, 24, 0.85);
+  }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+/* ---------- Screens ---------- */
+
+.screens {
+  min-height: 100%;
+}
+
+.screen {
+  /* Room for the notch on top and the tab bar + home indicator at the bottom */
+  padding:
+    calc(env(safe-area-inset-top) + 12px)
+    calc(env(safe-area-inset-right) + 20px)
+    calc(env(safe-area-inset-bottom) + var(--tab-height) + 24px)
+    calc(env(safe-area-inset-left) + 20px);
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.screen[hidden] { display: none; }
+
+.screen.is-active {
+  animation: screen-in 180ms ease-out;
+}
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.screen-header { margin: 8px 0 24px; }
+
+.large-title {
+  font-size: 34px;
+  line-height: 41px;
+  font-weight: 700;
+  letter-spacing: 0.37px;
+  margin: 0;
+}
+
+/* ---------- Empty states ---------- */
+
+.empty-state {
+  text-align: center;
+  padding: 64px 24px;
+  color: var(--text-secondary);
+}
+
+.empty-state h2 {
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 600;
+  margin: 16px 0 8px;
+}
+
+.empty-state p {
+  font-size: 16px;
+  line-height: 1.45;
+  margin: 0 auto;
+  max-width: 300px;
+}
+
+.empty-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  display: grid;
+  place-items: center;
+}
+
+.empty-icon svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- Tab bar ---------- */
+
+.tab-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: var(--bar-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  border-top: 0.5px solid var(--separator);
+  z-index: 10;
+}
+
+.tab {
+  flex: 1;
+  min-height: var(--tab-height);   /* comfortably above the 44px tap-target minimum */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 0 4px;
+  border: 0;
+  background: none;
+  color: var(--tab-inactive);
+  font: 500 10px/1.2 var(--font);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.tab svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab.is-active { color: var(--accent); }
+
+.tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 10px;
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

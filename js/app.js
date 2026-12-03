@@ -1,0 +1,48 @@
+// WordDeck — app.js
+// Handles switching between screens (tabs) and registers the service worker.
+
+(function () {
+  'use strict';
+
+  const tabs = document.querySelectorAll('.tab');
+  const screens = document.querySelectorAll('.screen');
+  const STORAGE_KEY = 'worddeck:lastScreen';
+
+  function showScreen(name) {
+    const target = document.getElementById('screen-' + name);
+    if (!target) return;
+
+    screens.forEach((screen) => {
+      const active = screen === target;
+      screen.hidden = !active;
+      screen.classList.toggle('is-active', active);
+    });
+
+    tabs.forEach((tab) => {
+      const active = tab.dataset.screen === name;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', String(active));
+    });
+
+    window.scrollTo(0, 0);
+    try { localStorage.setItem(STORAGE_KEY, name); } catch (e) { /* private mode etc. */ }
+  }
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => showScreen(tab.dataset.screen));
+  });
+
+  // Reopen the tab you were last on.
+  let last = null;
+  try { last = localStorage.getItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+  if (last) showScreen(last);
+
+  // Register the service worker so the app shell works offline.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch((err) => {
+        console.warn('Service worker registration failed:', err);
+      });
+    });
+  }
+})();

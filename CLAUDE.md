@@ -19,7 +19,7 @@ It's a personal app, but it should look and feel like a polished, native iOS app
 
 ## Tech stack (keep it simple)
 - **Plain HTML, CSS, and JavaScript.** No framework, no build step, no npm. Files are served as-is by GitHub Pages.
-- **Hosting:** GitHub Pages from the `main` branch, repo root. App URL: `https://<username>.github.io/<repo>/`
+- **Hosting:** GitHub Pages from the `main` branch, repo root. App URL: `https://cursorius.github.io/word-deck/`
 - **Storage:** IndexedDB (via a small wrapper module in `js/db.js`). All data lives on the phone.
 - **Dictionary:** Free Dictionary API — `https://api.dictionaryapi.dev/api/v2/entries/en/<word>`
   - Returns `meanings[]`, each with `partOfSpeech`, `definitions[]`, and `synonyms[]`. A 404 means the word wasn't found.
@@ -106,3 +106,4 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 
 ## Progress log
 (Claude: append a one-line entry here at the end of each milestone.)
+- 2026-12-03 — Milestone 1 (Skeleton) built: installable PWA, tab bar, 3 empty screens, service worker (cache worddeck-v1). Awaiting phone test.
