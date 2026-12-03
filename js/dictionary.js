@@ -61,31 +61,47 @@ export async function lookupWord(input, { signal } = {}) {
   }
 }
 
-// Pick the main definition: the first definition of the first meaning.
+// Pick the main definition: the first definition of the first meaning,
+// skipping definitions that just repeat the word (e.g. run -> "To run.").
+// If every definition is a repeat, use the first one anyway.
 // Returns null if the response has no usable definition.
 export function parseEntries(data, query = '') {
   if (!Array.isArray(data)) return null;
 
+  let fallback = null;
+
   for (const entry of data) {
     const meanings = Array.isArray(entry && entry.meanings) ? entry.meanings : [];
+    const word = (entry && typeof entry.word === 'string' && entry.word.trim()) || query;
 
     for (const meaning of meanings) {
       const definitions = Array.isArray(meaning && meaning.definitions) ? meaning.definitions : [];
-      const first = definitions.find(
+      const usable = definitions.filter(
         (d) => d && typeof d.definition === 'string' && d.definition.trim()
       );
-      if (!first) continue;
+      if (!usable.length) continue;
 
-      const word = (typeof entry.word === 'string' && entry.word.trim()) || query;
-      return {
+      const build = (d) => ({
         word,
         partOfSpeech: typeof meaning.partOfSpeech === 'string' ? meaning.partOfSpeech : '',
-        definition: first.definition.trim(),
+        definition: d.definition.trim(),
         synonyms: collectSynonyms(meaning, definitions, word),
-      };
+      });
+
+      const good = usable.find((d) => !isRepeatOfWord(d.definition, word));
+      if (good) return build(good);
+      if (!fallback) fallback = build(usable[0]);
     }
   }
-  return null;
+  return fallback;
+}
+
+// True if a definition says nothing beyond the word itself:
+// "To run.", "A run", "run" for the word "run".
+export function isRepeatOfWord(definition, word) {
+  const simplify = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}\s'-]/gu, '').trim();
+  const def = simplify(definition).replace(/^(to|a|an|the)\s+/, '');
+  return def === simplify(word);
 }
 
 // Synonyms from the meaning first, then from each of its definitions.

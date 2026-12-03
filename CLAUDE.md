@@ -59,7 +59,7 @@ One record per word:
   }
 }
 ```
-- "Main definition" = first definition of the first meaning. Gather synonyms from that meaning first, then from its definitions; dedupe.
+- "Main definition" = first definition of the first meaning, skipping definitions that just repeat the word (e.g. run → "To run."); if every definition is a repeat, use the first one anyway. Gather synonyms from that meaning first, then from its definitions; dedupe.
 - Looking up a word that's already saved should **not** reset its review progress. Just bump `lookupCount` and show a small "Already in your deck" note.
 - The two directions are scheduled independently, like Anki's "Basic (and reversed card)".
 
