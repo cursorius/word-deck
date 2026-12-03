@@ -14,6 +14,9 @@
   --accent: #5e5ce6;            /* the one accent color (indigo) */
   --tab-inactive: #8e8e93;
   --bar-bg: rgba(249, 249, 249, 0.85);
+  --fill: rgba(118, 118, 128, 0.12);      /* search field, chips */
+  --fill-solid: #e3e3e8;
+  --accent-soft: rgba(94, 92, 230, 0.12);
 
   --radius: 14px;
   --tab-height: 50px;
@@ -32,6 +35,9 @@
     --accent: #7d7aff;
     --tab-inactive: #8e8e93;
     --bar-bg: rgba(22, 22, 24, 0.85);
+    --fill: rgba(118, 118, 128, 0.24);
+    --fill-solid: #2c2c2e;
+    --accent-soft: rgba(125, 122, 255, 0.2);
   }
 }
 
@@ -132,6 +138,191 @@ body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* ---------- Search field (Look Up) ---------- */
+
+.search {
+  position: relative;
+  margin: 0 0 20px;
+}
+
+.search input {
+  width: 100%;
+  height: 48px;
+  padding: 0 48px 0 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font: 400 17px/1.2 var(--font);   /* 16px+ stops iOS zooming in on focus */
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  transition: box-shadow 150ms ease;
+}
+
+.search input::placeholder { color: var(--text-secondary); }
+.search input:focus { box-shadow: 0 0 0 2px var(--accent); }
+
+/* Hide the browser's own search decorations; we draw our own. */
+.search input::-webkit-search-decoration,
+.search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+
+.search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.search-clear {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.search-clear[hidden] { display: none; }
+
+.search-clear svg {
+  width: 20px;
+  height: 20px;
+  fill: var(--text-secondary);
+  stroke: var(--fill-solid);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* ---------- Result card ---------- */
+
+.result-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 24px 22px 22px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05);
+  animation: card-in 200ms ease-out;
+}
+
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.result-word {
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.result-pos {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+  font-style: italic;
+}
+
+/* The definition is the hero. */
+.result-definition {
+  font-size: 21px;
+  line-height: 1.45;
+  margin: 18px 0 0;
+}
+
+.result-synonyms {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.section-label {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font: 500 16px/1 var(--font);
+  cursor: pointer;
+  transition: transform 100ms ease, background-color 100ms ease;
+}
+
+.chip:active {
+  transform: scale(0.96);
+  background: var(--accent-soft);
+}
+
+/* ---------- Loading skeleton ---------- */
+
+.skeleton {
+  border-radius: 8px;
+  background: var(--fill);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.skeleton-title { width: 55%; height: 32px; }
+.skeleton-pill  { width: 64px; height: 22px; margin-top: 12px; border-radius: 999px; }
+.skeleton-line  { width: 100%; height: 18px; margin-top: 16px; }
+.skeleton-line + .skeleton-line { margin-top: 10px; }
+.skeleton-line.short { width: 65%; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+
+/* ---------- Buttons ---------- */
+
+.button-primary {
+  margin-top: 24px;
+  min-height: 48px;
+  min-width: 160px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font: 600 17px/1 var(--font);
+  cursor: pointer;
+  transition: opacity 100ms ease;
+}
+
+.button-primary:active { opacity: 0.7; }
 
 /* ---------- Tab bar ---------- */
 
