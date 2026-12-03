@@ -3,6 +3,7 @@
 // and registers the service worker.
 
 import { initLookup, focusLookup } from './lookup.js';
+import { renderDeck } from './deck.js';
 
 const tabs = document.querySelectorAll('.tab');
 const screens = document.querySelectorAll('.screen');
@@ -28,6 +29,7 @@ function showScreen(name) {
   try { localStorage.setItem(STORAGE_KEY, name); } catch (e) { /* private mode etc. */ }
 
   if (name === 'lookup') focusLookup();
+  if (name === 'deck') renderDeck();
 }
 
 tabs.forEach((tab) => {

@@ -104,7 +104,11 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - iOS only keeps home-screen web app data reliably if the app is opened from the home screen icon, not a Safari tab.
 - Test layouts at iPhone width (~390px) first.
 
+## Later ideas (not scheduled yet)
+- Explore other dictionary APIs with richer definitions. The Free Dictionary API draws on Wiktionary and can be terse (e.g. "pernicious": "Causing much harm in a subtle way.").
+
 ## Progress log
 (Claude: append a one-line entry here at the end of each milestone.)
 - 2026-12-03 — Milestone 1 (Skeleton) built: installable PWA, tab bar, 3 empty screens, service worker (cache worddeck-v1). Confirmed working on phone.
-- 2026-12-03 — Milestone 2 (Look Up) built: dictionary search, result card with synonym chips, loading skeleton, not-found/offline/error states (cache worddeck-v2). Awaiting phone test.
+- 2026-12-03 — Milestone 2 (Look Up) built: dictionary search, result card with synonym chips, loading skeleton, not-found/offline/error states (cache worddeck-v2). Confirmed working on phone.
+- 2026-12-03 — Milestone 3 (Auto-save) built: IndexedDB storage (js/db.js), every successful lookup saved with forward/reverse cards, "Saved"/"Already in your deck" note, Deck tab lists words newest first (cache worddeck-v3). Awaiting phone test.

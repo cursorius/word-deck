@@ -2,6 +2,7 @@
 // The Look Up screen: search field, loading state, result card, errors.
 
 import { lookupWord, normalizeWord } from './dictionary.js';
+import { saveLookup, requestPersistentStorage } from './db.js';
 
 const form = document.getElementById('lookup-form');
 const input = document.getElementById('lookup-input');
@@ -73,7 +74,8 @@ async function search(raw) {
   try {
     const entry = await lookupWord(query, { signal: controller.signal });
     if (inFlight !== controller) return; // a newer search replaced this one
-    renderResult(entry);
+    const card = renderResult(entry);
+    saveToDeck(entry, card);
   } catch (err) {
     if (inFlight !== controller || err.kind === 'cancelled') return;
     renderError(err.kind || 'network', query);
@@ -139,6 +141,32 @@ function renderResult(entry) {
   }
 
   show(card, 'result');
+  return card;
+}
+
+// Every successful lookup is saved. A small note on the card confirms it.
+async function saveToDeck(entry, card) {
+  let note;
+  try {
+    const { isNew } = await saveLookup(entry);
+    note = isNew
+      ? statusNote('Saved to your deck', 'saved')
+      : statusNote('Already in your deck', 'existing');
+    if (isNew) requestPersistentStorage();
+  } catch (err) {
+    console.warn('Could not save word:', err);
+    note = statusNote('Couldn’t save this word', 'failed');
+  }
+  card.prepend(note);
+}
+
+function statusNote(text, kind) {
+  const note = el('p', `save-status is-${kind}`);
+  note.setAttribute('role', 'status');
+  const icon = kind === 'failed' ? ICONS.warning : '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+  note.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`; // static markup only
+  note.append(el('span', null, text));
+  return note;
 }
 
 const ERRORS = {

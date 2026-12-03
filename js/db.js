@@ -1,0 +1,112 @@
+// WordDeck — db.js
+// A small wrapper around IndexedDB, the browser's built-in database.
+// Everything is stored on the phone; nothing is sent anywhere.
+
+import { newCard } from './srs.js';
+
+const DB_NAME = 'worddeck';
+const DB_VERSION = 1;
+const STORE = 'words';
+
+let dbPromise = null;
+
+// Open (and on first run, create) the database. Reuses one connection.
+function openDB() {
+  if (dbPromise) return dbPromise;
+
+  dbPromise = new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) {
+      reject(new Error('IndexedDB is not available'));
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+    // Runs only when the database is new or DB_VERSION goes up.
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const store = db.createObjectStore(STORE, { keyPath: 'id' });
+        store.createIndex('addedAt', 'addedAt');
+      }
+    };
+
+    request.onsuccess = () => {
+      const db = request.result;
+      // If the app is updated in another tab, let go so the update can proceed.
+      db.onversionchange = () => { db.close(); dbPromise = null; };
+      resolve(db);
+    };
+    request.onerror = () => { dbPromise = null; reject(request.error); };
+    request.onblocked = () => { dbPromise = null; reject(new Error('Database is blocked')); };
+  });
+
+  return dbPromise;
+}
+
+// Save a dictionary result to the deck.
+// New word -> create a record with two fresh cards.
+// Known word -> only bump lookupCount (review progress is never reset).
+// Resolves to { record, isNew }.
+export async function saveLookup(entry, now = Date.now()) {
+  const db = await openDB();
+  const id = String(entry.word).trim().toLowerCase();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    let result;
+
+    const getRequest = store.get(id);
+    getRequest.onsuccess = () => {
+      const existing = getRequest.result;
+      if (existing) {
+        existing.lookupCount = (existing.lookupCount || 0) + 1;
+        store.put(existing);
+        result = { record: existing, isNew: false };
+      } else {
+        const record = {
+          id,
+          word: entry.word,
+          partOfSpeech: entry.partOfSpeech,
+          definition: entry.definition,
+          synonyms: entry.synonyms.slice(0, 5),
+          addedAt: now,
+          lookupCount: 1,
+          cards: {
+            forward: newCard(now),  // word -> definition
+            reverse: newCard(now),  // definition -> word
+          },
+        };
+        store.put(record);
+        result = { record, isNew: true };
+      }
+    };
+
+    // Only report success once the write is safely committed.
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Save was cancelled'));
+  });
+}
+
+// All saved words, newest first.
+export async function getAllWords() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+    request.onsuccess = () => {
+      resolve(request.result.sort((a, b) => b.addedAt - a.addedAt));
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Ask the browser not to clear our data when the phone is low on space.
+// iOS may say no; that's fine, and it's why Milestone 6 adds backups.
+export async function requestPersistentStorage() {
+  try {
+    if (navigator.storage && navigator.storage.persist) {
+      if (!(await navigator.storage.persisted())) await navigator.storage.persist();
+    }
+  } catch (e) { /* not supported: ignore */ }
+}
