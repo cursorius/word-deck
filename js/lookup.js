@@ -2,7 +2,7 @@
 // The Look Up screen: search field, loading state, result card, errors.
 
 import { lookupWord, normalizeWord } from './dictionary.js';
-import { saveLookup, requestPersistentStorage } from './db.js';
+import { noteLookup, addWord, requestPersistentStorage } from './db.js';
 
 const form = document.getElementById('lookup-form');
 const input = document.getElementById('lookup-input');
@@ -34,8 +34,13 @@ export function initLookup() {
     input.focus();
   });
 
-  // Tapping a synonym chip or the "Try Again" button.
+  // Tapping a synonym chip, "Add to Deck", or "Try Again".
   output.addEventListener('click', (event) => {
+    const add = event.target.closest('[data-action="add"]');
+    if (add) {
+      addToDeck(add);
+      return;
+    }
     const chip = event.target.closest('[data-word]');
     if (chip) {
       search(chip.dataset.word);
@@ -75,7 +80,7 @@ async function search(raw) {
     const entry = await lookupWord(query, { signal: controller.signal });
     if (inFlight !== controller) return; // a newer search replaced this one
     const card = renderResult(entry);
-    saveToDeck(entry, card);
+    showDeckStatus(entry, card);
   } catch (err) {
     if (inFlight !== controller || err.kind === 'cancelled') return;
     renderError(err.kind || 'network', query);
@@ -144,29 +149,60 @@ function renderResult(entry) {
   return card;
 }
 
-// Every successful lookup is saved. A small note on the card confirms it.
-async function saveToDeck(entry, card) {
-  let note;
+// ---------- Add to Deck ----------
+// Looking a word up never saves it. The card shows an "Add to Deck" button,
+// or "Already in your deck" if it's saved from before.
+
+let currentEntry = null;  // the dictionary result the button belongs to
+
+async function showDeckStatus(entry, card) {
+  currentEntry = entry;
+  const actions = el('div', 'result-actions');
+  card.append(actions);
+
+  let existing = null;
   try {
-    const { isNew } = await saveLookup(entry);
-    note = isNew
-      ? statusNote('Saved to your deck', 'saved')
-      : statusNote('Already in your deck', 'existing');
+    existing = await noteLookup(entry.word);
+  } catch (err) {
+    console.warn('Could not check deck:', err);  // still offer the button
+  }
+  actions.replaceChildren(existing ? inDeckBadge('Already in your deck') : addButton());
+}
+
+function addButton() {
+  const button = el('button', 'button-add');
+  button.type = 'button';
+  button.dataset.action = 'add';
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  button.append(el('span', null, 'Add to Deck'));
+  return button;
+}
+
+function inDeckBadge(text) {
+  const badge = el('p', 'in-deck');
+  badge.setAttribute('role', 'status');
+  badge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  badge.append(el('span', null, text));
+  return badge;
+}
+
+async function addToDeck(button) {
+  const entry = currentEntry;
+  const actions = button.parentElement;
+  if (!entry || button.disabled) return;
+
+  button.disabled = true;  // no double-adds
+  actions.querySelector('.save-error')?.remove();
+
+  try {
+    const { isNew } = await addWord(entry);
+    actions.replaceChildren(inDeckBadge(isNew ? 'Added to your deck' : 'Already in your deck'));
     if (isNew) requestPersistentStorage();
   } catch (err) {
     console.warn('Could not save word:', err);
-    note = statusNote('Couldn’t save this word', 'failed');
+    button.disabled = false;
+    actions.append(el('p', 'save-error', 'Couldn’t save this word. Try again.'));
   }
-  card.prepend(note);
-}
-
-function statusNote(text, kind) {
-  const note = el('p', `save-status is-${kind}`);
-  note.setAttribute('role', 'status');
-  const icon = kind === 'failed' ? ICONS.warning : '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
-  note.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg>`; // static markup only
-  note.append(el('span', null, text));
-  return note;
 }
 
 const ERRORS = {

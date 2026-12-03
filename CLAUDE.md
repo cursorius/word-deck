@@ -3,7 +3,7 @@
 ## What this is
 A personal vocabulary app for one user (me), used on an iPhone as a home-screen web app (PWA).
 1. I look up an English word and see its main definition and synonyms.
-2. Every word I look up is automatically saved to a built-in flashcard deck.
+2. After looking up a word, I tap **Add to Deck** to save it to a built-in flashcard deck. Looking a word up never saves it on its own, so I can skip words or definitions I don't want.
 3. I review the deck with Anki-style spaced repetition, in either direction:
    - **Word → Definition** (see the word, recall the meaning)
    - **Definition → Word** (see the meaning, recall the word)
@@ -60,7 +60,8 @@ One record per word:
 }
 ```
 - "Main definition" = first definition of the first meaning, skipping definitions that just repeat the word (e.g. run → "To run."); if every definition is a repeat, use the first one anyway. Gather synonyms from that meaning first, then from its definitions; dedupe.
-- Looking up a word that's already saved should **not** reset its review progress. Just bump `lookupCount` and show a small "Already in your deck" note.
+- Looking up a word that's already saved should **not** reset its review progress. Just bump `lookupCount` and show "Already in your deck" instead of the Add button.
+- `lookupCount` counts lookups of a saved word; it starts at 1 when the word is added.
 - The two directions are scheduled independently, like Anki's "Basic (and reversed card)".
 
 ## Spaced repetition (SM-2, Anki-style)
@@ -76,7 +77,7 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - Daily limit: at most 20 new cards per day (make this a setting later).
 
 ## Screens (bottom tab bar, iOS style)
-1. **Look Up** — a large search field at top with autofocus. Results show the word, part of speech, main definition, and synonym "chips". Tapping a synonym looks it up. Show a confirmation that the word was saved.
+1. **Look Up** — a large search field at top with autofocus. Results show the word, part of speech, main definition, and synonym "chips". Tapping a synonym looks it up (without saving it). An **Add to Deck** button at the bottom of the result saves the word with one tap, then turns into "Added to your deck".
 2. **Review** — a header with "X due" count and a mode picker (Word → Def / Def → Word / Mixed). Card front → tap to reveal → answer buttons. In Def → Word mode, offer an optional hint (first letter + length). End with a "Done for today" state.
 3. **Deck** — a searchable list of saved words with their due status. Tap to see/edit a card. Swipe or button to delete (with confirm).
 4. **Settings** (can live inside the Deck tab) — export the deck as a JSON backup, import a backup, set the new-cards-per-day limit.
@@ -112,3 +113,4 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - 2026-12-03 — Milestone 1 (Skeleton) built: installable PWA, tab bar, 3 empty screens, service worker (cache worddeck-v1). Confirmed working on phone.
 - 2026-12-03 — Milestone 2 (Look Up) built: dictionary search, result card with synonym chips, loading skeleton, not-found/offline/error states (cache worddeck-v2). Confirmed working on phone.
 - 2026-12-03 — Milestone 3 (Auto-save) built: IndexedDB storage (js/db.js), every successful lookup saved with forward/reverse cards, "Saved"/"Already in your deck" note, Deck tab lists words newest first (cache worddeck-v3). Confirmed working on phone.
+- 2026-12-03 — Change: lookups no longer auto-save; one-tap "Add to Deck" button on the result card instead (cache worddeck-v4). Awaiting phone test.
