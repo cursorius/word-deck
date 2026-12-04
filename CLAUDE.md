@@ -81,6 +81,7 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
   - Cards due within the next 20 minutes count as due (Anki's "learn ahead"). A card answered Again goes back to the end of the current session.
   - Mixed mode shows at most one direction per word per session (Anki's "bury siblings"), so one side doesn't give away the other.
   - The review mode choice is remembered on the phone.
+  - Using the hint in Def → Word mode means the card can only be answered **Again** (the Good button isn't shown, and there's no extra note).
 
 ## Screens (bottom tab bar, iOS style)
 1. **Look Up** — a large search field at top with autofocus. Results show the word, part of speech, main definition, and synonym "chips". Tapping a synonym looks it up (without saving it). An **Add to Deck** button at the bottom of the result saves the word with one tap, then turns into "Added to your deck".
@@ -120,4 +121,5 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - 2026-12-03 — Milestone 2 (Look Up) built: dictionary search, result card with synonym chips, loading skeleton, not-found/offline/error states (cache worddeck-v2). Confirmed working on phone.
 - 2026-12-03 — Milestone 3 (Auto-save) built: IndexedDB storage (js/db.js), every successful lookup saved with forward/reverse cards, "Saved"/"Already in your deck" note, Deck tab lists words newest first (cache worddeck-v3). Confirmed working on phone.
 - 2026-12-03 — Change: lookups no longer auto-save; one-tap "Add to Deck" button on the result card instead (cache worddeck-v4). Confirmed working on phone.
-- 2026-12-04 — Milestone 4 (Review) built: flip cards in Word → Def, Def → Word and Mixed modes, hint (first letter + blanks + letter count), Again/Good grading saved to IndexedDB, "X due" count, "Done for today" state (cache worddeck-v5). Awaiting phone test.
+- 2026-12-04 — Milestone 4 (Review) built: flip cards in Word → Def, Def → Word and Mixed modes, hint (first letter + blanks + letter count), Again/Good grading saved to IndexedDB, "X due" count, "Done for today" state (cache worddeck-v5). Confirmed working on phone.
+- 2026-12-04 — Change: using the hint makes Again the only answer (cache worddeck-v6). Awaiting phone test.

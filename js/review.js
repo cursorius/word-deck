@@ -16,6 +16,7 @@ let mode = loadMode();
 let queue = [];          // cards still to show (after the current one)
 let current = null;      // { id, direction, record }
 let revealed = false;
+let hintUsed = false;     // a hinted card can only be answered Again
 let reviewedCount = 0;   // answered this session
 let deckSize = 0;
 let busy = false;        // saving a grade
@@ -112,6 +113,7 @@ function updateCount() {
 function nextCard() {
   current = queue.shift() || null;
   revealed = false;
+  hintUsed = false;
   updateCount();
 
   if (!deckSize) {
@@ -142,6 +144,7 @@ async function grade(answer) {
   setButtonsDisabled(true);
 
   const item = current;
+  if (hintUsed) answer = 'again';  // needing the hint means you didn't recall it
   const updated = gradeCard(item.record.cards[item.direction], answer);
 
   try {
@@ -247,6 +250,7 @@ function showHint(button) {
   const hint = el('p', 'hint');
   hint.append(el('span', 'hint-pattern', pattern), el('span', 'hint-count', `${letters} ${letters === 1 ? 'letter' : 'letters'}`));
   button.replaceWith(hint);
+  hintUsed = true;
 }
 
 function renderGradeButtons() {
@@ -257,7 +261,9 @@ function renderGradeButtons() {
   good.type = 'button';
   good.dataset.action = 'good';
   const row = el('div', 'grade-row');
-  row.append(again, good);
+  // After a hint, Again is the only honest answer.
+  if (hintUsed) row.append(again);
+  else row.append(again, good);
   actions.replaceChildren(row);
 }
 
