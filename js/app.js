@@ -4,6 +4,7 @@
 
 import { initLookup, focusLookup } from './lookup.js';
 import { renderDeck } from './deck.js';
+import { initReview, renderReview } from './review.js';
 
 const tabs = document.querySelectorAll('.tab');
 const screens = document.querySelectorAll('.screen');
@@ -30,6 +31,7 @@ function showScreen(name) {
 
   if (name === 'lookup') focusLookup();
   if (name === 'deck') renderDeck();
+  if (name === 'review') renderReview();
 }
 
 tabs.forEach((tab) => {
@@ -37,6 +39,7 @@ tabs.forEach((tab) => {
 });
 
 initLookup();
+initReview();
 
 // Reopen the tab you were last on.
 let last = null;

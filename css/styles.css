@@ -20,6 +20,8 @@
   --success: #248a3d;
   --success-soft: rgba(52, 199, 89, 0.14);
   --danger: #d70015;
+  --danger-soft: rgba(255, 59, 48, 0.12);
+  --segment-selected: #ffffff;
 
   --radius: 14px;
   --tab-height: 50px;
@@ -44,6 +46,8 @@
     --success: #30d158;
     --success-soft: rgba(48, 209, 88, 0.16);
     --danger: #ff6961;
+    --danger-soft: rgba(255, 105, 97, 0.16);
+    --segment-selected: #636366;
   }
 }
 
@@ -405,6 +409,212 @@ body {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ---------- Review ---------- */
+
+/* The Review screen is a column: header, picker, card (fills the middle),
+   buttons (bottom, in thumb reach). */
+.screen-review:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.screen-review .screen-header { margin-bottom: 16px; }
+
+/* iOS-style segmented control */
+.segmented {
+  display: flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+
+.segmented[hidden] { display: none; }
+
+.segmented button {
+  flex: 1;
+  min-height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: 500 14px/1 var(--font);
+  cursor: pointer;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.segmented button[aria-checked="true"] {
+  background: var(--segment-selected);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.review-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 20px 0;
+}
+
+/* The flip card: both faces sit in the same grid cell, so the card is as
+   tall as the taller face. Flipping rotates it 180° around the vertical axis. */
+.flashcard {
+  perspective: 1200px;
+  cursor: pointer;
+  outline: none;
+  animation: card-in 220ms ease-out;
+}
+
+.flashcard.is-flipped { cursor: default; }
+
+.flashcard:focus-visible .face-front { box-shadow: 0 0 0 3px var(--accent); }
+
+.flashcard-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 450ms cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.flashcard.is-flipped .flashcard-inner { transform: rotateY(180deg); }
+
+.face {
+  grid-area: 1 / 1;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px 24px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.07);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+.face-back { transform: rotateY(180deg); }
+
+.face-label {
+  margin: 0 0 18px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+}
+
+.face-word {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.15;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.face-word-small {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.face-definition {
+  margin: 18px 0 0;
+  font-size: 21px;
+  line-height: 1.45;
+}
+
+.face-definition.is-secondary {
+  font-size: 17px;
+  color: var(--text-secondary);
+}
+
+.face-synonyms {
+  margin: 18px 0 0;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.face-synonyms-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.face-tap {
+  margin: 28px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.hint-button {
+  margin-top: 20px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 15px/1 var(--font);
+  cursor: pointer;
+}
+
+.hint {
+  margin: 20px 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: card-in 200ms ease-out;
+}
+
+.hint-pattern {
+  white-space: pre-wrap;
+  font: 600 22px/1.2 ui-monospace, "SF Mono", Menlo, monospace;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+
+.hint-count {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.review-actions:empty { display: none; }
+
+.grade-row {
+  display: flex;
+  gap: 12px;
+}
+
+.button-review {
+  flex: 1;
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 14px;
+  font: 600 17px/1 var(--font);
+  cursor: pointer;
+  transition: transform 100ms ease, opacity 100ms ease;
+  animation: card-in 200ms ease-out;
+}
+
+.button-review:active { transform: scale(0.97); }
+.button-review:disabled { opacity: 0.5; }
+
+.button-review.is-primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+.button-review.is-again {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 /* ---------- Loading skeleton ---------- */

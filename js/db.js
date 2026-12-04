@@ -113,6 +113,29 @@ export async function addWord(entry, now = Date.now()) {
   });
 }
 
+// Save the result of one review. `direction` is 'forward' or 'reverse'.
+// Only that card changes; the rest of the word's record is left alone.
+export async function updateCard(id, direction, card) {
+  const db = await openDB();
+
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+
+    const getRequest = store.get(id);
+    getRequest.onsuccess = () => {
+      const record = getRequest.result;
+      if (!record) return;  // deleted meanwhile: nothing to update
+      record.cards[direction] = card;
+      store.put(record);
+    };
+
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Update was cancelled'));
+  });
+}
+
 function wordId(word) {
   return String(word).trim().toLowerCase();
 }
