@@ -64,8 +64,11 @@
 
     <!-- Deck -->
     <section id="screen-deck" class="screen" aria-labelledby="title-deck" hidden>
-      <header class="screen-header">
+      <header class="screen-header has-action">
         <h1 id="title-deck" class="large-title">Deck</h1>
+        <button id="open-settings" class="icon-button" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.7 7.7 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg>
+        </button>
         <p id="deck-count" class="screen-subtitle" hidden></p>
       </header>
       <div id="deck-output"></div>
@@ -87,6 +90,43 @@
       <span>Deck</span>
     </button>
   </nav>
+
+  <!-- Settings sheet (opened from the gear on the Deck tab) -->
+  <dialog id="settings" class="sheet" aria-labelledby="settings-title">
+    <div class="sheet-header">
+      <h2 id="settings-title">Settings</h2>
+      <button type="button" class="sheet-done" data-action="close">Done</button>
+    </div>
+    <div class="sheet-body">
+      <h3 class="group-label">Review</h3>
+      <div class="group">
+        <div class="group-row">
+          <span id="limit-label">New cards per day</span>
+          <div class="stepper" role="group" aria-labelledby="limit-label">
+            <button type="button" data-action="limit-down" aria-label="Fewer new cards per day">−</button>
+            <output id="limit-value" aria-live="polite">20</output>
+            <button type="button" data-action="limit-up" aria-label="More new cards per day">+</button>
+          </div>
+        </div>
+      </div>
+      <p class="group-footer">How many never-studied cards can start each day. Each word has two cards, one per direction. Cards you’ve already started are never limited.</p>
+
+      <h3 class="group-label">Backup</h3>
+      <div class="group">
+        <button type="button" class="group-row row-button" data-action="export">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+          Export Backup
+        </button>
+        <button type="button" class="group-row row-button" data-action="import">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+          Import Backup
+        </button>
+      </div>
+      <p id="backup-footer" class="group-footer"></p>
+      <p id="settings-status" class="settings-status" role="status"></p>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+    </div>
+  </dialog>
 
   <script type="module" src="js/app.js"></script>
 </body>

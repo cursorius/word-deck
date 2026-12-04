@@ -96,6 +96,13 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 3. **Deck** — a searchable list of saved words with their due status. Tap to see/edit a card. Swipe or button to delete (with confirm).
 4. **Settings** (can live inside the Deck tab) — export the deck as a JSON backup, import a backup, set the new-cards-per-day limit.
 
+## Backup and settings (Milestone 6)
+- Settings open from a gear button on the Deck tab, as an iOS-style sheet.
+- New cards per day: stepper, 0–100 in steps of 5 (default 20). Stored in localStorage (`js/prefs.js`) and included in backups.
+- Export: one JSON file `worddeck-backup-YYYY-MM-DD.json` with `{ app: "WordDeck", format: 1, exportedAt, settings, words }`. On iPhone it opens the share sheet (Save to Files / iCloud Drive); elsewhere it downloads. The file is prepared when the sheet opens, because iOS only allows sharing straight after a tap.
+- Import: merges, never deletes. New words are added; for words on both, whichever copy was studied more recently wins, so an old backup can't undo newer progress. Asks for confirmation with counts first. Records are validated field by field; damaged entries are skipped or their cards restart as new.
+- The Deck tab shows a "Back up your deck" reminder if there's no backup from the last 7 days.
+
 ## Design principles
 - Feels native to iOS: system font stack (`-apple-system, system-ui`), large titles, generous spacing, rounded cards, subtle shadows.
 - Supports **light and dark mode** via `prefers-color-scheme`.
@@ -129,5 +136,6 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - 2026-12-03 — Milestone 3 (Auto-save) built: IndexedDB storage (js/db.js), every successful lookup saved with forward/reverse cards, "Saved"/"Already in your deck" note, Deck tab lists words newest first (cache worddeck-v3). Confirmed working on phone.
 - 2026-12-03 — Change: lookups no longer auto-save; one-tap "Add to Deck" button on the result card instead (cache worddeck-v4). Confirmed working on phone.
 - 2026-12-04 — Milestone 4 (Review) built: flip cards in Word → Def, Def → Word and Mixed modes, hint (first letter + blanks + letter count), Again/Good grading saved to IndexedDB, "X due" count, "Done for today" state (cache worddeck-v5). Confirmed working on phone.
-- 2026-12-04 — Change: using the hint makes Again the only answer (cache worddeck-v6). Awaiting phone test.
-- 2026-12-04 — Milestone 5 (Spaced repetition) built: Again/Hard/Good/Easy with next interval on each button, 20 new cards/day limit, "X due · Y new" header, due status on Deck rows; includes the hint → Again-only change (cache worddeck-v7). Awaiting phone test.
+- 2026-12-04 — Change: using the hint makes Again the only answer (cache worddeck-v6). Confirmed working on phone.
+- 2026-12-04 — Milestone 5 (Spaced repetition) built: Again/Hard/Good/Easy with next interval on each button, 20 new cards/day limit, "X due · Y new" header, due status on Deck rows; includes the hint → Again-only change (cache worddeck-v7). Confirmed working on phone.
+- 2026-12-04 — Milestone 6 (Backup) built: Settings sheet from the Deck tab gear with new-cards-per-day stepper, JSON export via the iOS share sheet, merging import with confirmation, 7-day backup reminder (cache worddeck-v8). Awaiting phone test.

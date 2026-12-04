@@ -5,6 +5,7 @@
 import { initLookup, focusLookup } from './lookup.js';
 import { renderDeck } from './deck.js';
 import { initReview, renderReview } from './review.js';
+import { initSettings } from './settings.js';
 
 const tabs = document.querySelectorAll('.tab');
 const screens = document.querySelectorAll('.screen');
@@ -40,6 +41,14 @@ tabs.forEach((tab) => {
 
 initLookup();
 initReview();
+initSettings();
+
+// After an import or a settings change, refresh whichever screen is showing.
+window.addEventListener('worddeck:data-changed', () => {
+  const active = document.querySelector('.screen.is-active');
+  if (active && active.id === 'screen-deck') renderDeck();
+  if (active && active.id === 'screen-review') renderReview();
+});
 
 // Reopen the tab you were last on.
 let last = null;

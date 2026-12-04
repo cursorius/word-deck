@@ -3,6 +3,8 @@
 
 import { getAllWords } from './db.js';
 import { deckStatus } from './srs.js';
+import { backupIsStale, describeLastBackup } from './prefs.js';
+import { openSettings } from './settings.js';
 
 const subtitle = document.getElementById('deck-count');
 const output = document.getElementById('deck-output');
@@ -46,7 +48,21 @@ export async function renderDeck() {
     row.append(top, el('p', 'word-row-def', w.definition));
     list.append(row);
   }
-  output.replaceChildren(list);
+  const parts = [list];
+  if (backupIsStale(now)) parts.unshift(backupReminder());
+  output.replaceChildren(...parts);
+}
+
+// A gentle nudge when there's no backup from the last week.
+function backupReminder() {
+  const button = el('button', 'backup-reminder');
+  button.type = 'button';
+  button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  const label = el('span', 'backup-reminder-text');
+  label.append(el('strong', null, 'Back up your deck'), el('span', null, `Last backup: ${describeLastBackup()}`));
+  button.append(label, el('span', 'chevron', '›'));
+  button.addEventListener('click', openSettings);
+  return button;
 }
 
 function el(tag, className, text) {

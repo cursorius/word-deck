@@ -2,7 +2,8 @@
 // The Review screen: pick a direction, flip cards, grade Again / Hard / Good / Easy.
 
 import { getAllWords, updateCard } from './db.js';
-import { buildQueue, gradeCard, previewIntervals, GRADES, NEW_CARDS_PER_DAY } from './srs.js';
+import { buildQueue, gradeCard, previewIntervals, GRADES } from './srs.js';
+import { getNewCardsPerDay } from './prefs.js';
 
 const countLabel = document.getElementById('review-count');
 const picker = document.getElementById('review-mode');
@@ -20,6 +21,7 @@ let hintUsed = false;     // a hinted card can only be answered Again
 let reviewedCount = 0;   // answered this session
 let deckSize = 0;
 let newHeldBack = 0;     // new cards over today's limit
+let newLimit = 0;        // the limit used for this session
 let busy = false;        // saving a grade
 
 export function initReview() {
@@ -64,7 +66,8 @@ export async function renderReview() {
   }
   deckSize = words.length;
 
-  const built = buildQueue(words, mode);
+  newLimit = getNewCardsPerDay();
+  const built = buildQueue(words, mode, Date.now(), Math.random, { newLimit });
   const fresh = built.cards;
   newHeldBack = built.newHeldBack;
   if (current) {
@@ -288,12 +291,16 @@ function showActionError(text) {
 }
 
 function showDone() {
-  let text = reviewedCount
-    ? `You reviewed ${reviewedCount} ${reviewedCount === 1 ? 'card' : 'cards'}. Nice work.`
-    : 'Nothing is due right now. Come back later, or add new words from Look Up.';
+  let text;
+  if (reviewedCount) text = `You reviewed ${reviewedCount} ${reviewedCount === 1 ? 'card' : 'cards'}. Nice work.`;
+  else if (newHeldBack) text = 'No reviews are due right now.';
+  else text = 'Nothing is due right now. Come back later, or add new words from Look Up.';
+
   if (newHeldBack) {
-    text += ` You’ve reached today’s limit of ${NEW_CARDS_PER_DAY} new cards; `
-      + `${newHeldBack} more ${newHeldBack === 1 ? 'is' : 'are'} waiting for tomorrow.`;
+    const waiting = `${newHeldBack} new ${newHeldBack === 1 ? 'card is' : 'cards are'} waiting`;
+    text += newLimit === 0
+      ? ` New cards are paused (your daily limit is 0 in Settings); ${waiting}.`
+      : ` You’ve reached today’s limit of ${newLimit} new cards; ${waiting} for tomorrow.`;
   }
   showMessage('Done for today', text, 'done');
 }
