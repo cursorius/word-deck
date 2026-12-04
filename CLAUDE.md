@@ -75,6 +75,12 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - Round intervals to whole days and add slight random fuzz (±5%) for intervals over 3 days.
 - Show the next interval on each button (e.g. "Good · 3d").
 - Daily limit: at most 20 new cards per day (make this a setting later).
+- Decisions made while building (Milestone 4):
+  - A "day" rolls over at 4am local time (like Anki). Day-based intervals are due at 4am on that day.
+  - Again also sets `interval = 0`, so the next Good restarts at 1 day.
+  - Cards due within the next 20 minutes count as due (Anki's "learn ahead"). A card answered Again goes back to the end of the current session.
+  - Mixed mode shows at most one direction per word per session (Anki's "bury siblings"), so one side doesn't give away the other.
+  - The review mode choice is remembered on the phone.
 
 ## Screens (bottom tab bar, iOS style)
 1. **Look Up** — a large search field at top with autofocus. Results show the word, part of speech, main definition, and synonym "chips". Tapping a synonym looks it up (without saving it). An **Add to Deck** button at the bottom of the result saves the word with one tap, then turns into "Added to your deck".
@@ -113,4 +119,5 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - 2026-12-03 — Milestone 1 (Skeleton) built: installable PWA, tab bar, 3 empty screens, service worker (cache worddeck-v1). Confirmed working on phone.
 - 2026-12-03 — Milestone 2 (Look Up) built: dictionary search, result card with synonym chips, loading skeleton, not-found/offline/error states (cache worddeck-v2). Confirmed working on phone.
 - 2026-12-03 — Milestone 3 (Auto-save) built: IndexedDB storage (js/db.js), every successful lookup saved with forward/reverse cards, "Saved"/"Already in your deck" note, Deck tab lists words newest first (cache worddeck-v3). Confirmed working on phone.
-- 2026-12-03 — Change: lookups no longer auto-save; one-tap "Add to Deck" button on the result card instead (cache worddeck-v4). Awaiting phone test.
+- 2026-12-03 — Change: lookups no longer auto-save; one-tap "Add to Deck" button on the result card instead (cache worddeck-v4). Confirmed working on phone.
+- 2026-12-04 — Milestone 4 (Review) built: flip cards in Word → Def, Def → Word and Mixed modes, hint (first letter + blanks + letter count), Again/Good grading saved to IndexedDB, "X due" count, "Done for today" state (cache worddeck-v5). Awaiting phone test.
