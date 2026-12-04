@@ -4,7 +4,7 @@
 // IMPORTANT: bump CACHE_VERSION on every release, or phones will keep
 // showing the old version.
 
-const CACHE_VERSION = 'worddeck-v6';
+const CACHE_VERSION = 'worddeck-v7';
 
 const APP_SHELL = [
   './',
