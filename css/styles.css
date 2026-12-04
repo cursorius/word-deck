@@ -400,6 +400,22 @@ body {
   color: var(--text-secondary);
 }
 
+/* Due status pill on the right of each Deck row */
+.word-status {
+  margin-left: auto;
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--fill);
+  color: var(--text-secondary);
+}
+
+.word-status.is-new { background: var(--accent-soft); color: var(--accent); }
+.word-status.is-due { background: var(--accent); color: #fff; }
+
 .word-row-def {
   margin: 4px 0 0;
   font-size: 15px;
@@ -616,6 +632,39 @@ body {
   background: var(--danger-soft);
   color: var(--danger);
 }
+
+/* Four answer buttons: name on top, next interval underneath */
+.grade-row { gap: 8px; }
+
+.button-grade {
+  flex: 1;
+  min-width: 0;
+  min-height: 60px;
+  padding: 6px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: var(--font);
+  cursor: pointer;
+  transition: transform 100ms ease, opacity 100ms ease;
+  animation: card-in 200ms ease-out;
+}
+
+.button-grade:active { transform: scale(0.96); }
+.button-grade:disabled { opacity: 0.5; }
+
+.grade-name { font-size: 16px; font-weight: 600; }
+.grade-interval { font-size: 13px; font-weight: 500; opacity: 0.75; }
+
+.button-grade.is-again { background: var(--danger-soft); color: var(--danger); }
+.button-grade.is-good  { background: var(--accent); color: #fff; }
+.button-grade.is-good .grade-interval { opacity: 0.85; }
 
 /* ---------- Loading skeleton ---------- */
 

@@ -1,8 +1,8 @@
 // WordDeck — review.js
-// The Review screen: pick a direction, flip cards, grade Again or Good.
+// The Review screen: pick a direction, flip cards, grade Again / Hard / Good / Easy.
 
 import { getAllWords, updateCard } from './db.js';
-import { buildQueue, gradeCard } from './srs.js';
+import { buildQueue, gradeCard, previewIntervals, GRADES, NEW_CARDS_PER_DAY } from './srs.js';
 
 const countLabel = document.getElementById('review-count');
 const picker = document.getElementById('review-mode');
@@ -16,8 +16,10 @@ let mode = loadMode();
 let queue = [];          // cards still to show (after the current one)
 let current = null;      // { id, direction, record }
 let revealed = false;
+let hintUsed = false;     // a hinted card can only be answered Again
 let reviewedCount = 0;   // answered this session
 let deckSize = 0;
+let newHeldBack = 0;     // new cards over today's limit
 let busy = false;        // saving a grade
 
 export function initReview() {
@@ -45,7 +47,7 @@ export function initReview() {
     const button = event.target.closest('[data-action]');
     if (!button) return;
     if (button.dataset.action === 'reveal') reveal();
-    if (button.dataset.action === 'again' || button.dataset.action === 'good') grade(button.dataset.action);
+    if (GRADES.includes(button.dataset.action)) grade(button.dataset.action);
   });
 }
 
@@ -62,7 +64,9 @@ export async function renderReview() {
   }
   deckSize = words.length;
 
-  const fresh = buildQueue(words, mode);
+  const built = buildQueue(words, mode);
+  const fresh = built.cards;
+  newHeldBack = built.newHeldBack;
   if (current) {
     const i = fresh.findIndex((c) => c.id === current.id && c.direction === current.direction);
     if (i >= 0) {
@@ -101,8 +105,11 @@ function updatePicker() {
 }
 
 function updateCount() {
-  const left = queue.length + (current ? 1 : 0);
-  countLabel.textContent = deckSize ? `${left} due` : '';
+  const remaining = current ? [current, ...queue] : queue;
+  const fresh = remaining.filter((c) => c.isNew).length;
+  countLabel.textContent = deckSize
+    ? `${remaining.length} due` + (fresh ? ` · ${fresh} new` : '')
+    : '';
   countLabel.hidden = !deckSize;
   picker.hidden = !deckSize;
 }
@@ -112,6 +119,7 @@ function updateCount() {
 function nextCard() {
   current = queue.shift() || null;
   revealed = false;
+  hintUsed = false;
   updateCount();
 
   if (!deckSize) {
@@ -142,6 +150,7 @@ async function grade(answer) {
   setButtonsDisabled(true);
 
   const item = current;
+  if (hintUsed) answer = 'again';  // needing the hint means you didn't recall it
   const updated = gradeCard(item.record.cards[item.direction], answer);
 
   try {
@@ -155,6 +164,7 @@ async function grade(answer) {
   }
 
   item.record.cards[item.direction] = updated;
+  item.isNew = false;
   reviewedCount += 1;
   // "Again" means see it again soon: put it back at the end of this session.
   if (answer === 'again') queue.push(item);
@@ -247,17 +257,24 @@ function showHint(button) {
   const hint = el('p', 'hint');
   hint.append(el('span', 'hint-pattern', pattern), el('span', 'hint-count', `${letters} ${letters === 1 ? 'letter' : 'letters'}`));
   button.replaceWith(hint);
+  hintUsed = true;
 }
 
+const GRADE_LABELS = { again: 'Again', hard: 'Hard', good: 'Good', easy: 'Easy' };
+
+// Four buttons, each showing when you'd see the card next ("Good · 3d").
+// After a hint, Again is the only honest answer, so it's the only button.
 function renderGradeButtons() {
-  const again = el('button', 'button-review is-again', 'Again');
-  again.type = 'button';
-  again.dataset.action = 'again';
-  const good = el('button', 'button-review is-primary', 'Good');
-  good.type = 'button';
-  good.dataset.action = 'good';
+  const next = previewIntervals(current.record.cards[current.direction]);
   const row = el('div', 'grade-row');
-  row.append(again, good);
+  for (const grade of hintUsed ? ['again'] : GRADES) {
+    const button = el('button', `button-grade is-${grade}`);
+    button.type = 'button';
+    button.dataset.action = grade;
+    button.setAttribute('aria-label', `${GRADE_LABELS[grade]}, next review in ${next[grade]}`);
+    button.append(el('span', 'grade-name', GRADE_LABELS[grade]), el('span', 'grade-interval', next[grade]));
+    row.append(button);
+  }
   actions.replaceChildren(row);
 }
 
@@ -271,9 +288,13 @@ function showActionError(text) {
 }
 
 function showDone() {
-  const text = reviewedCount
+  let text = reviewedCount
     ? `You reviewed ${reviewedCount} ${reviewedCount === 1 ? 'card' : 'cards'}. Nice work.`
     : 'Nothing is due right now. Come back later, or add new words from Look Up.';
+  if (newHeldBack) {
+    text += ` You’ve reached today’s limit of ${NEW_CARDS_PER_DAY} new cards; `
+      + `${newHeldBack} more ${newHeldBack === 1 ? 'is' : 'are'} waiting for tomorrow.`;
+  }
   showMessage('Done for today', text, 'done');
 }
 

@@ -1,7 +1,8 @@
 // WordDeck — deck.js
-// The Deck screen: a list of every saved word, newest first.
+// The Deck screen: a list of every saved word, newest first, with when it's due.
 
 import { getAllWords } from './db.js';
+import { deckStatus } from './srs.js';
 
 const subtitle = document.getElementById('deck-count');
 const output = document.getElementById('deck-output');
@@ -27,11 +28,12 @@ export async function renderDeck() {
   if (!words.length) {
     output.replaceChildren(message(
       'Your deck is empty',
-      'Every word you look up is saved here automatically.'
+      'Look up a word and tap Add to Deck to save it here.'
     ));
     return;
   }
 
+  const now = Date.now();
   const list = el('ul', 'word-list');
   list.setAttribute('aria-label', 'Saved words');
   for (const w of words) {
@@ -39,6 +41,8 @@ export async function renderDeck() {
     const top = el('div', 'word-row-top');
     top.append(el('span', 'word-row-word', w.word));
     if (w.partOfSpeech) top.append(el('span', 'word-row-pos', w.partOfSpeech));
+    const status = deckStatus(w, now);
+    if (status.label) top.append(el('span', `word-status is-${status.kind}`, status.label));
     row.append(top, el('p', 'word-row-def', w.definition));
     list.append(row);
   }
