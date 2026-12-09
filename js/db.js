@@ -136,6 +136,20 @@ export async function updateCard(id, direction, card) {
   });
 }
 
+// Save many records in one go (used when importing a backup).
+// All or nothing: if any write fails, none of them are saved.
+export async function putWords(records) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    for (const record of records) store.put(record);
+    tx.oncomplete = () => resolve(records.length);
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Import was cancelled'));
+  });
+}
+
 function wordId(word) {
   return String(word).trim().toLowerCase();
 }
