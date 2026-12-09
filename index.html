@@ -121,6 +121,28 @@
       </div>
       <p class="group-footer">How many never-studied cards can start each day. Each word has two cards, one per direction. Cards you’ve already started are never limited.</p>
 
+      <h3 class="group-label">Dictionary</h3>
+      <div class="group">
+        <label class="group-row key-row" for="mw-learners-key">
+          <span>Learner’s key</span>
+          <input id="mw-learners-key" class="key-input" type="text" inputmode="text"
+                 placeholder="Paste key" autocomplete="off" autocapitalize="off"
+                 autocorrect="off" spellcheck="false">
+        </label>
+        <label class="group-row key-row" for="mw-thesaurus-key">
+          <span>Thesaurus key</span>
+          <input id="mw-thesaurus-key" class="key-input" type="text" inputmode="text"
+                 placeholder="Paste key" autocomplete="off" autocapitalize="off"
+                 autocorrect="off" spellcheck="false">
+        </label>
+        <button type="button" class="group-row row-button" data-action="check-keys">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          Check Keys
+        </button>
+      </div>
+      <p id="dictionary-footer" class="group-footer">Free Merriam-Webster keys (Learner’s Dictionary and Collegiate Thesaurus) from dictionaryapi.com. They’re stored only on this iPhone, not in backups. Without keys, WordDeck uses the Free Dictionary (Wiktionary).</p>
+      <p id="key-status" class="settings-status" role="status"></p>
+
       <h3 class="group-label">Backup</h3>
       <div class="group">
         <button type="button" class="group-row row-button" data-action="export">

@@ -3,6 +3,7 @@
 
 import { lookupWord, normalizeWord } from './dictionary.js';
 import { noteLookup, addWord, requestPersistentStorage } from './db.js';
+import { getMWKeys } from './prefs.js';
 
 const form = document.getElementById('lookup-form');
 const input = document.getElementById('lookup-input');
@@ -77,7 +78,7 @@ async function search(raw) {
   renderLoading();
 
   try {
-    const entry = await lookupWord(query, { signal: controller.signal });
+    const entry = await lookupWord(query, { signal: controller.signal, keys: getMWKeys() });
     if (inFlight !== controller) return; // a newer search replaced this one
     const card = renderResult(entry);
     showDeckStatus(entry, card);
@@ -145,8 +146,22 @@ function renderResult(entry) {
     card.append(section);
   }
 
+  card.append(sourceLine(entry));
   show(card, 'result');
   return card;
+}
+
+// Where the definition came from, and why, if it's the fallback.
+const SOURCE_NAMES = { 'merriam-webster': 'Merriam-Webster', wiktionary: 'Wiktionary' };
+const NOTICES = {
+  'mw-not-found': 'Merriam-Webster doesn’t have this word, so this is from Wiktionary.',
+  'mw-bad-key': 'Your Merriam-Webster key wasn’t accepted (check it in Deck › Settings), so this is from Wiktionary.',
+  'mw-unavailable': 'Merriam-Webster didn’t answer, so this is from Wiktionary.',
+};
+
+function sourceLine(entry) {
+  const text = NOTICES[entry.notice] || `From ${SOURCE_NAMES[entry.source] || 'the dictionary'}`;
+  return el('p', `result-source${entry.notice ? ' is-notice' : ''}`, text);
 }
 
 // ---------- Add to Deck ----------

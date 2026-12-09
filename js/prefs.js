@@ -47,6 +47,23 @@ export function describeLastBackup(now = Date.now()) {
   return `${days} days ago`;
 }
 
+// Merriam-Webster API keys. Kept only on this phone: never in the code
+// on GitHub, and never in backups.
+const MW_LEARNERS_KEY = 'worddeck:mwLearnersKey';
+const MW_THESAURUS_KEY = 'worddeck:mwThesaurusKey';
+
+export function getMWKeys() {
+  return {
+    learners: (read(MW_LEARNERS_KEY) || '').trim(),
+    thesaurus: (read(MW_THESAURUS_KEY) || '').trim(),
+  };
+}
+
+export function setMWKeys({ learners, thesaurus }) {
+  write(MW_LEARNERS_KEY, String(learners || '').trim());
+  write(MW_THESAURUS_KEY, String(thesaurus || '').trim());
+}
+
 function startOfLocalDay(t) {
   const d = new Date(t);
   d.setHours(0, 0, 0, 0);
