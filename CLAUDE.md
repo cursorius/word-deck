@@ -39,6 +39,13 @@ js/dictionary.js   # API calls + parsing
 js/srs.js          # SM-2 scheduling (pure functions, no UI)
 js/review.js       # review screen logic
 js/deck.js         # deck list screen logic
+js/word.js         # word details sheet (view / edit / delete)
+js/stats.js        # streak + reviews per day
+js/sheet.js        # open/close the bottom sheets
+js/ui.js           # small shared UI helpers
+js/backup.js       # build/read backup files (pure)
+js/prefs.js        # small settings in localStorage
+js/settings.js     # Settings sheet
 icons/             # app icons (180x180 apple-touch-icon, 192, 512)
 ```
 
@@ -103,6 +110,14 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - Import: merges, never deletes. New words are added; for words on both, whichever copy was studied more recently wins, so an old backup can't undo newer progress. Asks for confirmation with counts first. Records are validated field by field; damaged entries are skipped or their cards restart as new.
 - The Deck tab shows a "Back up your deck" reminder if there's no backup from the last 7 days.
 
+## Polish (Milestone 7)
+- Deck tab: two stat tiles (day streak, cards reviewed today), a search field (matches word, definition or synonyms), and rows you tap to open the word sheet.
+- Word sheet: the word, definition, synonyms, each direction's progress (status, interval, times forgotten), date added, lookup count. **Edit Card** changes part of speech, definition and synonyms (comma separated, up to 5) and keeps review progress; the word itself can't be renamed. **Delete Word** asks first, then the row folds away.
+- Stats: every answer (any button) adds 1 to today's count in `worddeck:reviewLog` (localStorage, `{ "YYYY-MM-DD": n }`, 4am rollover, ~400 days kept). Streak = days in a row with at least one review; today not reviewed yet doesn't break it. The log is included in backups (`stats.reviewLog`) and merged on import (higher count per day wins).
+- Edits set `editedAt`, which counts as activity when merging backups, so an old backup can't undo an edit. A deleted word comes back if you import a backup that has it (import never deletes).
+- Animations: answered cards slide off (left for Again, right otherwise); the "Done for today" tick draws itself; sheets slide down when closing. All skipped with Reduce Motion.
+- App icon: two stacked cards with "Aa" on an indigo gradient (drawn with Python/Pillow; no source file in the repo).
+
 ## Design principles
 - Feels native to iOS: system font stack (`-apple-system, system-ui`), large titles, generous spacing, rounded cards, subtle shadows.
 - Supports **light and dark mode** via `prefers-color-scheme`.
@@ -140,5 +155,6 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - 2026-12-04 — Milestone 4 (Review) built: flip cards in Word → Def, Def → Word and Mixed modes, hint (first letter + blanks + letter count), Again/Good grading saved to IndexedDB, "X due" count, "Done for today" state (cache worddeck-v5). Confirmed working on phone.
 - 2026-12-04 — Change: using the hint makes Again the only answer (cache worddeck-v6). Confirmed working on phone.
 - 2026-12-04 — Milestone 5 (Spaced repetition) built: Again/Hard/Good/Easy with next interval on each button, 20 new cards/day limit, "X due · Y new" header, due status on Deck rows; includes the hint → Again-only change (cache worddeck-v7). Confirmed working on phone.
-- 2026-12-04 — Milestone 6 (Backup) built: Settings sheet from the Deck tab gear with new-cards-per-day stepper, JSON export via the iOS share sheet, merging import with confirmation, 7-day backup reminder (cache worddeck-v8). Awaiting phone test.
-- 2026-12-09 — Fix: phone wasn't picking up v8. Install now bypasses the browser's HTTP cache, update check on resume, auto-reload on new version, version shown in Settings (cache worddeck-v9). Awaiting phone test.
+- 2026-12-04 — Milestone 6 (Backup) built: Settings sheet from the Deck tab gear with new-cards-per-day stepper, JSON export via the iOS share sheet, merging import with confirmation, 7-day backup reminder (cache worddeck-v8). Confirmed working on phone.
+- 2026-12-09 — Fix: phone wasn't picking up v8. Install now bypasses the browser's HTTP cache, update check on resume, auto-reload on new version, version shown in Settings (cache worddeck-v9). Confirmed working on phone.
+- 2026-12-09 — Milestone 7 (Polish) built: streak + reviewed-today tiles, Deck search, word sheet with edit and delete, card slide/tick/sheet animations, new app icon; stats included in backups (cache worddeck-v10). Awaiting phone test.

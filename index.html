@@ -71,6 +71,16 @@
         </button>
         <p id="deck-count" class="screen-subtitle" hidden></p>
       </header>
+      <div id="deck-top"></div>
+      <form id="deck-search" class="search deck-search" role="search" autocomplete="off" hidden>
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+        <input id="deck-search-input" type="search" placeholder="Search your deck"
+               aria-label="Search your deck" autocapitalize="off" autocorrect="off"
+               spellcheck="false" enterkeyhint="search" maxlength="60">
+        <button id="deck-search-clear" class="search-clear" type="button" aria-label="Clear search" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+        </button>
+      </form>
       <div id="deck-output"></div>
     </section>
   </main>
@@ -127,6 +137,16 @@
       <p id="app-version" class="app-version"></p>
       <input id="import-file" type="file" accept=".json,application/json" hidden>
     </div>
+  </dialog>
+
+  <!-- Word details sheet (opens from a Deck row): view, edit, delete -->
+  <dialog id="word-sheet" class="sheet" aria-labelledby="word-sheet-title">
+    <div class="sheet-header">
+      <button type="button" class="sheet-cancel" data-action="cancel" hidden>Cancel</button>
+      <h2 id="word-sheet-title">Word</h2>
+      <button type="button" class="sheet-done" data-action="close">Done</button>
+    </div>
+    <div id="word-sheet-body" class="sheet-body"></div>
   </dialog>
 
   <script type="module" src="js/app.js"></script>

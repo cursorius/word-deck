@@ -4,6 +4,8 @@
 import { getAllWords, updateCard } from './db.js';
 import { buildQueue, gradeCard, previewIntervals, GRADES } from './srs.js';
 import { getNewCardsPerDay } from './prefs.js';
+import { recordReview, getStats } from './stats.js';
+import { statTiles, studyTiles } from './ui.js';
 
 const countLabel = document.getElementById('review-count');
 const picker = document.getElementById('review-mode');
@@ -168,12 +170,25 @@ async function grade(answer) {
 
   item.record.cards[item.direction] = updated;
   item.isNew = false;
+  await cardLeaves(answer);
   reviewedCount += 1;
+  recordReview();
   // "Again" means see it again soon: put it back at the end of this session.
   if (answer === 'again') queue.push(item);
 
   busy = false;
   nextCard();
+}
+
+// The answered card slides off (left for Again, right otherwise) before
+// the next one comes in. Skipped when Reduce Motion is on.
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function cardLeaves(answer) {
+  const card = stage.querySelector('.flashcard');
+  if (!card || reduceMotion.matches) return Promise.resolve();
+  card.classList.add(answer === 'again' ? 'is-leaving-again' : 'is-leaving');
+  return new Promise((resolve) => setTimeout(resolve, 180));
 }
 
 // ---------- Rendering ----------
@@ -303,6 +318,9 @@ function showDone() {
       : ` You’ve reached today’s limit of ${newLimit} new cards; ${waiting} for tomorrow.`;
   }
   showMessage('Done for today', text, 'done');
+  stage.querySelector('.empty-icon').classList.add('is-done');
+  const stats = getStats();
+  if (stats.today) stage.querySelector('.empty-state').append(statTiles(studyTiles(stats)));
 }
 
 const ICONS = {

@@ -181,9 +181,18 @@ export function deckStatus(record, now = Date.now()) {
   if (!cards.length) return { kind: 'later', label: '' };
   if (cards.every(isNewCard)) return { kind: 'new', label: 'New' };
   if (cards.some((c) => isDue(c, now))) return { kind: 'due', label: 'Due' };
+  return dueLabel(Math.min(...cards.map((c) => c.due)), now);
+}
 
-  const soonest = Math.min(...cards.map((c) => c.due));
-  const days = Math.round((startOfToday(soonest) - startOfToday(now)) / DAY);
+// The same status for one card (one direction).
+export function cardStatus(card, now = Date.now()) {
+  if (isNewCard(card)) return { kind: 'new', label: 'New' };
+  if (isDue(card, now)) return { kind: 'due', label: 'Due' };
+  return dueLabel(card.due, now);
+}
+
+function dueLabel(due, now) {
+  const days = Math.round((startOfToday(due) - startOfToday(now)) / DAY);
   if (days <= 0) return { kind: 'later', label: 'Later today' };
   if (days === 1) return { kind: 'later', label: 'Tomorrow' };
   return { kind: 'later', label: `In ${formatInterval(days)}` };

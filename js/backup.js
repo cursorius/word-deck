@@ -7,10 +7,12 @@
 //   "format": 1,
 //   "exportedAt": "2026-12-04T15:00:00.000Z",
 //   "settings": { "newCardsPerDay": 20 },
+//   "stats": { "reviewLog": { "2026-12-09": 14, ... } },   (added in Milestone 7)
 //   "words": [ ...one record per word, exactly as stored... ]
 // }
 
 import { newCard } from './srs.js';
+import { cleanLog } from './stats.js';
 
 const APP = 'WordDeck';
 const FORMAT = 1;
@@ -18,12 +20,13 @@ export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 export class BackupError extends Error {}
 
-export function buildBackup(words, settings, now = Date.now()) {
+export function buildBackup(words, settings, now = Date.now(), reviewLog = {}) {
   return {
     app: APP,
     format: FORMAT,
     exportedAt: new Date(now).toISOString(),
     settings: { ...settings },
+    stats: { reviewLog: { ...reviewLog } },
     words,
   };
 }
@@ -35,7 +38,7 @@ export function backupFileName(now = Date.now()) {
   return `worddeck-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
 }
 
-// Read a backup file's text. Returns { words, settings, exportedAt, skipped }
+// Read a backup file's text. Returns { words, settings, reviewLog, exportedAt, skipped }
 // or throws a BackupError with a message that's safe to show.
 // Every record is rebuilt field by field, so a damaged or hand-edited file
 // can't put unexpected data into the deck.
@@ -67,8 +70,11 @@ export function parseBackup(text, now = Date.now()) {
   const limit = data.settings && data.settings.newCardsPerDay;
   if (Number.isInteger(limit) && limit >= 0 && limit <= 999) settings.newCardsPerDay = limit;
 
+  // Older backups have no stats; that's fine.
+  const reviewLog = cleanLog(data.stats && data.stats.reviewLog);
+
   const exportedAt = Date.parse(data.exportedAt);
-  return { words, settings, exportedAt: Number.isFinite(exportedAt) ? exportedAt : null, skipped };
+  return { words, settings, reviewLog, exportedAt: Number.isFinite(exportedAt) ? exportedAt : null, skipped };
 }
 
 // Combine a backup with what's already on the phone.
@@ -95,9 +101,9 @@ export function mergeWords(existing, incoming) {
   return { toWrite, added, updated, kept };
 }
 
-// The most recent time either card was studied (0 if never).
+// The most recent time the word was studied or edited (0 if never).
 function lastActivity(record) {
-  let latest = 0;
+  let latest = record.editedAt || 0;   // editing a card's text counts too
   for (const card of Object.values(record.cards || {})) {
     latest = Math.max(latest, card.lastReview || 0, card.introducedAt || 0);
   }
@@ -112,7 +118,7 @@ function cleanRecord(raw, now) {
   const definition = text(raw.definition);
   if (!word || !definition) return null;
 
-  return {
+  const record = {
     id: word.toLowerCase(),
     word,
     partOfSpeech: text(raw.partOfSpeech),
@@ -127,6 +133,8 @@ function cleanRecord(raw, now) {
       reverse: cleanCard(raw.cards && raw.cards.reverse, now),
     },
   };
+  if (finite(raw.editedAt)) record.editedAt = raw.editedAt;
+  return record;
 }
 
 // A card with anything wrong in its schedule starts over as a new card.
