@@ -4,7 +4,7 @@
 // IMPORTANT: bump CACHE_VERSION on every release, or phones will keep
 // showing the old version.
 
-const CACHE_VERSION = 'worddeck-v8';
+const CACHE_VERSION = 'worddeck-v9';
 
 const APP_SHELL = [
   './',
@@ -27,10 +27,12 @@ const APP_SHELL = [
 ];
 
 // Install: download and store the app shell.
+// cache: 'reload' skips the browser's own HTTP cache, so a new version never
+// gets filled with stale copies of the previous version's files.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_VERSION)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => cache.addAll(APP_SHELL.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
