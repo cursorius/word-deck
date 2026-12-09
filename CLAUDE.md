@@ -123,6 +123,8 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 
 ## Gotchas to remember
 - **Service worker caching:** bump the cache version in `sw.js` on every release, or my phone will keep showing the old version. Mention it in the summary whenever you do.
+  - The installed version shows at the bottom of the Settings sheet ("WordDeck · Version 9"), read from the cache name.
+  - The service worker downloads files with `cache: 'reload'` (GitHub Pages lets browsers reuse files for 10 minutes, which could otherwise sneak old files into a new version). The app checks for updates whenever it comes back to the front and reloads itself once when a new version takes over.
 - iOS only keeps home-screen web app data reliably if the app is opened from the home screen icon, not a Safari tab.
 - Test layouts at iPhone width (~390px) first.
 
@@ -139,3 +141,4 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - 2026-12-04 — Change: using the hint makes Again the only answer (cache worddeck-v6). Confirmed working on phone.
 - 2026-12-04 — Milestone 5 (Spaced repetition) built: Again/Hard/Good/Easy with next interval on each button, 20 new cards/day limit, "X due · Y new" header, due status on Deck rows; includes the hint → Again-only change (cache worddeck-v7). Confirmed working on phone.
 - 2026-12-04 — Milestone 6 (Backup) built: Settings sheet from the Deck tab gear with new-cards-per-day stepper, JSON export via the iOS share sheet, merging import with confirmation, 7-day backup reminder (cache worddeck-v8). Awaiting phone test.
+- 2026-12-09 — Fix: phone wasn't picking up v8. Install now bypasses the browser's HTTP cache, update check on resume, auto-reload on new version, version shown in Settings (cache worddeck-v9). Awaiting phone test.

@@ -48,8 +48,24 @@ export function openSettings() {
   showLimit();
   updateFooter();
   prepareExport();
+  showVersion();
   if (typeof sheet.showModal === 'function') sheet.showModal();
   else sheet.setAttribute('open', '');
+}
+
+// Shows which version is installed, read from the service worker's cache
+// name (e.g. "worddeck-v9" → "Version 9").
+async function showVersion() {
+  const el = document.getElementById('app-version');
+  if (!el || !('caches' in window)) return;
+  try {
+    const keys = await caches.keys();
+    const key = keys.filter((k) => /^worddeck-v\d+$/.test(k))
+      .sort((a, b) => Number(b.slice(10)) - Number(a.slice(10)))[0];
+    el.textContent = key ? `WordDeck · Version ${key.slice(10)}` : '';
+  } catch {
+    el.textContent = '';
+  }
 }
 
 function closeSettings() {

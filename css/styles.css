@@ -882,6 +882,14 @@ body {
 .settings-status.is-ok { color: var(--success); }
 .settings-status.is-error { color: var(--danger); }
 
+.app-version {
+  margin: 28px 0 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.app-version:empty { display: none; }
+
 /* ---------- Loading skeleton ---------- */
 
 .skeleton {
