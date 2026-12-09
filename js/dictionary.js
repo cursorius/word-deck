@@ -1,9 +1,16 @@
 // WordDeck — dictionary.js
-// Talks to the Free Dictionary API and turns its answer into the simple
-// shape the app uses. No UI code lives here.
+// Looks words up and turns the answer into the simple shape the app uses.
+// No UI code lives here.
+//
+// With Merriam-Webster keys (Settings), definitions come from their
+// Learner's Dictionary and synonyms from their Thesaurus (merriam.js).
+// Without keys, or when Merriam-Webster doesn't have the word, it falls
+// back to the Free Dictionary API (which draws on Wiktionary).
+
+import { fetchMW, parseLearners, parseThesaurus } from './merriam.js';
 
 const API_URL = 'https://api.dictionaryapi.dev/api/v2/entries/en/';
-const TIMEOUT_MS = 10000;
+const TIMEOUT_MS = 12000;
 const MAX_SYNONYMS = 5;
 
 // One error type with a `kind` the screen can turn into a friendly message:
@@ -21,9 +28,13 @@ export function normalizeWord(input) {
   return String(input ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-// Look up a word. Resolves to { word, partOfSpeech, definition, synonyms }
-// or throws a LookupError. Pass `signal` to cancel (e.g. a newer search started).
-export async function lookupWord(input, { signal } = {}) {
+// Look up a word. Resolves to
+//   { word, partOfSpeech, definition, synonyms, source, notice }
+// where source is 'merriam-webster' or 'wiktionary', and notice (only when
+// falling back) says why: 'mw-not-found' | 'mw-bad-key' | 'mw-unavailable'.
+// Throws a LookupError. Pass `signal` to cancel (e.g. a newer search started).
+// `keys` = { learners, thesaurus } Merriam-Webster API keys (may be empty).
+export async function lookupWord(input, { signal, keys = {} } = {}) {
   const query = normalizeWord(input);
   if (!query) throw new LookupError('empty');
 
@@ -33,23 +44,19 @@ export async function lookupWord(input, { signal } = {}) {
   if (signal) signal.addEventListener('abort', cancel, { once: true });
 
   try {
-    const response = await fetch(API_URL + encodeURIComponent(query), {
-      signal: controller.signal,
-    });
-
-    if (response.status === 404) throw new LookupError('not-found');
-    if (!response.ok) throw new LookupError('server');
-
-    let data;
-    try {
-      data = await response.json();
-    } catch (e) {
-      throw new LookupError('server');
+    let notice = '';
+    if (keys.learners) {
+      try {
+        const mw = await lookupMerriamWebster(query, keys, controller.signal);
+        if (mw) return { ...mw, source: 'merriam-webster', notice: '' };
+        notice = 'mw-not-found';
+      } catch (err) {
+        if (controller.signal.aborted) throw err;  // cancelled or timed out
+        notice = err.kind === 'bad-key' ? 'mw-bad-key' : 'mw-unavailable';
+      }
     }
-
-    const entry = parseEntries(data, query);
-    if (!entry) throw new LookupError('not-found');
-    return entry;
+    const entry = await lookupWiktionary(query, controller.signal);
+    return { ...entry, source: 'wiktionary', notice };
   } catch (err) {
     if (err instanceof LookupError) throw err;
     if (signal && signal.aborted) throw new LookupError('cancelled');
@@ -59,6 +66,58 @@ export async function lookupWord(input, { signal } = {}) {
     clearTimeout(timer);
     if (signal) signal.removeEventListener('abort', cancel);
   }
+}
+
+// Merriam-Webster: definition from Learner's, synonyms from the Thesaurus
+// (both asked at the same time). Resolves to null if Learner's doesn't
+// have the word. A Thesaurus problem just means no synonyms.
+async function lookupMerriamWebster(query, keys, signal) {
+  const thesaurus = keys.thesaurus
+    ? fetchMW('thesaurus', query, keys.thesaurus, signal).catch(() => [])
+    : Promise.resolve([]);
+  const learners = await fetchMW('learners', query, keys.learners, signal);
+  const entry = parseLearners(learners, query);
+  if (!entry) return null;
+  const synonyms = parseThesaurus(await thesaurus, entry.word, entry.partOfSpeech);
+  return { ...entry, synonyms };
+}
+
+// Free Dictionary API (Wiktionary).
+async function lookupWiktionary(query, signal) {
+  const response = await fetch(API_URL + encodeURIComponent(query), { signal });
+
+  if (response.status === 404) throw new LookupError('not-found');
+  if (!response.ok) throw new LookupError('server');
+
+  let data;
+  try {
+    data = await response.json();
+  } catch (e) {
+    throw new LookupError('server');
+  }
+
+  const entry = parseEntries(data, query);
+  if (!entry) throw new LookupError('not-found');
+  return entry;
+}
+
+// Check Merriam-Webster keys (Settings). Looks up one common word with each.
+// Resolves to { learners, thesaurus }, each 'ok' | 'bad-key' | 'network' | 'server' | 'missing'.
+export async function checkKeys(keys) {
+  const check = async (reference, key) => {
+    if (!key) return 'missing';
+    try {
+      await fetchMW(reference, 'test', key, AbortSignal.timeout ? AbortSignal.timeout(TIMEOUT_MS) : undefined);
+      return 'ok';
+    } catch (err) {
+      return err.kind || 'network';
+    }
+  };
+  const [learners, thesaurus] = await Promise.all([
+    check('learners', keys.learners),
+    check('thesaurus', keys.thesaurus),
+  ]);
+  return { learners, thesaurus };
 }
 
 // Pick the main definition: the first definition of the first meaning,

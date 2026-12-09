@@ -1171,3 +1171,30 @@ body {
 }
 
 textarea.edit-field { min-height: 6.5em; field-sizing: content; }
+
+/* ---------- Dictionary source + keys ---------- */
+
+.result-source {
+  margin: 18px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.result-source.is-notice { line-height: 1.4; }
+
+.key-row { cursor: text; }
+.key-row span { flex: none; }
+
+.key-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 400 17px/1.2 var(--font);   /* 16px+ stops iOS zooming in */
+  text-align: right;
+  outline: none;
+  text-overflow: ellipsis;
+}
+
+.key-input::placeholder { color: var(--text-secondary); }

@@ -18,6 +18,8 @@ const APP = 'WordDeck';
 const FORMAT = 1;
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
+const SOURCES = ['merriam-webster', 'wiktionary'];
+
 export class BackupError extends Error {}
 
 export function buildBackup(words, settings, now = Date.now(), reviewLog = {}) {
@@ -134,6 +136,7 @@ function cleanRecord(raw, now) {
     },
   };
   if (finite(raw.editedAt)) record.editedAt = raw.editedAt;
+  if (SOURCES.includes(raw.source)) record.source = raw.source;
   return record;
 }
 

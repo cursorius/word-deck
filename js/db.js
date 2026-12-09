@@ -95,6 +95,7 @@ export async function addWord(entry, now = Date.now()) {
         partOfSpeech: entry.partOfSpeech,
         definition: entry.definition,
         synonyms: entry.synonyms.slice(0, 5),
+        source: entry.source || 'wiktionary',   // which dictionary the definition came from
         addedAt: now,
         lookupCount: 1,
         cards: {

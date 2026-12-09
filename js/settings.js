@@ -4,10 +4,11 @@
 
 import { getAllWords, putWords } from './db.js';
 import { openSheet, closeSheet } from './sheet.js';
+import { checkKeys } from './dictionary.js';
 import { getReviewLog, setReviewLog, mergeLogs } from './stats.js';
 import { buildBackup, backupFileName, parseBackup, mergeWords, BackupError, MAX_FILE_BYTES } from './backup.js';
 import {
-  getNewCardsPerDay, setNewCardsPerDay, setLastBackup, describeLastBackup,
+  getNewCardsPerDay, setNewCardsPerDay, setLastBackup, describeLastBackup, getMWKeys, setMWKeys,
   LIMIT_MIN, LIMIT_MAX, LIMIT_STEP,
 } from './prefs.js';
 
@@ -17,6 +18,9 @@ const footer = document.getElementById('backup-footer');
 const statusLine = document.getElementById('settings-status');
 const fileInput = document.getElementById('import-file');
 const exportButton = sheet.querySelector('[data-action="export"]');
+const learnersInput = document.getElementById('mw-learners-key');
+const thesaurusInput = document.getElementById('mw-thesaurus-key');
+const keyStatus = document.getElementById('key-status');
 
 // The backup file is prepared as soon as the sheet opens. iOS only lets a
 // page open the share sheet straight after a tap, so there must be no
@@ -36,7 +40,16 @@ export function initSettings() {
     if (action === 'limit-up') changeLimit(LIMIT_STEP);
     if (action === 'export') exportBackup();
     if (action === 'import') { setStatus(''); fileInput.click(); }
+    if (action === 'check-keys') checkMWKeys(button);
   });
+
+  // Keys are saved as you type or paste.
+  for (const input of [learnersInput, thesaurusInput]) {
+    input.addEventListener('input', () => {
+      setMWKeys({ learners: learnersInput.value, thesaurus: thesaurusInput.value });
+      setKeyStatus('');
+    });
+  }
 
   fileInput.addEventListener('change', () => {
     const file = fileInput.files && fileInput.files[0];
@@ -47,6 +60,8 @@ export function initSettings() {
 
 export function openSettings() {
   setStatus('');
+  setKeyStatus('');
+  showKeys();
   showLimit();
   updateFooter();
   prepareExport();
@@ -71,6 +86,44 @@ async function showVersion() {
 
 function closeSettings() {
   closeSheet(sheet);
+}
+
+// ---------- Dictionary keys ----------
+
+function showKeys() {
+  const keys = getMWKeys();
+  learnersInput.value = keys.learners;
+  thesaurusInput.value = keys.thesaurus;
+}
+
+const KEY_RESULTS = {
+  ok: 'works',
+  'bad-key': 'wasn’t accepted. Check it was copied fully, and that it’s for this dictionary',
+  network: 'couldn’t be checked (no connection?)',
+  server: 'couldn’t be checked (Merriam-Webster had a problem)',
+  missing: 'isn’t set',
+};
+
+async function checkMWKeys(button) {
+  const keys = getMWKeys();
+  if (!keys.learners && !keys.thesaurus) {
+    setKeyStatus('Paste your keys first.', 'error');
+    return;
+  }
+  button.disabled = true;
+  setKeyStatus('Checking…');
+  const result = await checkKeys(keys);
+  button.disabled = false;
+  const allOk = result.learners === 'ok' && result.thesaurus === 'ok';
+  setKeyStatus(
+    `Learner’s key ${KEY_RESULTS[result.learners]}. Thesaurus key ${KEY_RESULTS[result.thesaurus]}.`,
+    allOk ? 'ok' : 'error'
+  );
+}
+
+function setKeyStatus(text, kind = '') {
+  keyStatus.textContent = text;
+  keyStatus.className = `settings-status${kind ? ` is-${kind}` : ''}`;
 }
 
 // ---------- New cards per day ----------

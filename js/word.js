@@ -90,7 +90,10 @@ function showView() {
 
   const looked = record.lookupCount || 1;
   const added = new Date(record.addedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  const footer = el('p', 'group-footer', `Added ${added} · Looked up ${looked} ${looked === 1 ? 'time' : 'times'}`);
+  const from = record.editedAt ? 'Edited by you'
+    : record.source === 'merriam-webster' ? 'From Merriam-Webster'
+    : 'From Wiktionary';
+  const footer = el('p', 'group-footer', `Added ${added} · Looked up ${looked} ${looked === 1 ? 'time' : 'times'} · ${from}`);
 
   const actions = el('div', 'group detail-actions');
   actions.append(

@@ -21,8 +21,9 @@ It's a personal app, but it should look and feel like a polished, native iOS app
 - **Plain HTML, CSS, and JavaScript.** No framework, no build step, no npm. Files are served as-is by GitHub Pages.
 - **Hosting:** GitHub Pages from the `main` branch, repo root. App URL: `https://cursorius.github.io/word-deck/`
 - **Storage:** IndexedDB (via a small wrapper module in `js/db.js`). All data lives on the phone.
-- **Dictionary:** Free Dictionary API — `https://api.dictionaryapi.dev/api/v2/entries/en/<word>`
-  - Returns `meanings[]`, each with `partOfSpeech`, `definitions[]`, and `synonyms[]`. A 404 means the word wasn't found.
+- **Dictionary:** Merriam-Webster first, Free Dictionary API as the fallback (see "Dictionary sources" below).
+  - Merriam-Webster Learner's Dictionary (definitions) + Collegiate Thesaurus (synonyms): `https://www.dictionaryapi.com/api/v3/references/{learners|thesaurus}/json/<word>?key=<key>`. Free for personal use, 1,000 lookups/day per key. Code in `js/merriam.js`.
+  - Free Dictionary API (Wiktionary): `https://api.dictionaryapi.dev/api/v2/entries/en/<word>`. Returns `meanings[]`, each with `partOfSpeech`, `definitions[]`, and `synonyms[]`. A 404 means the word wasn't found.
 - **Offline:** A service worker caches the app shell so reviewing works offline. Lookups need internet.
 - **PWA:** `manifest.json` + app icons + Apple meta tags so it installs to the iOS home screen and opens full-screen.
 - Use relative paths everywhere (the app lives in a subfolder on GitHub Pages).
@@ -35,7 +36,8 @@ sw.js              # service worker
 css/styles.css
 js/app.js          # navigation / screen switching
 js/db.js           # IndexedDB wrapper
-js/dictionary.js   # API calls + parsing
+js/dictionary.js   # lookups: Merriam-Webster first, then Free Dictionary
+js/merriam.js      # Merriam-Webster fetch + parsing (pure parse functions)
 js/srs.js          # SM-2 scheduling (pure functions, no UI)
 js/review.js       # review screen logic
 js/deck.js         # deck list screen logic
@@ -58,6 +60,7 @@ One record per word:
   partOfSpeech: "noun",
   definition: "The occurrence of events by chance in a happy way.",  // main definition
   synonyms: ["chance", "fluke"],    // up to ~5, may be empty
+  source: "merriam-webster",       // or "wiktionary": where the definition came from
   addedAt: 1764200000000,
   lookupCount: 1,                   // bump if I look it up again
   cards: {
@@ -118,6 +121,14 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - Animations: answered cards slide off (left for Again, right otherwise); the "Done for today" tick draws itself; sheets slide down when closing. All skipped with Reduce Motion.
 - App icon: two stacked cards with "Aa" on an indigo gradient (drawn with Python/Pillow; no source file in the repo).
 
+## Dictionary sources (added after Milestone 7)
+- With keys set, a lookup asks Merriam-Webster Learner's (definition) and Thesaurus (synonyms) at the same time. Definition = first short definition (`shortdef`, then `meta.app-shortdef`) that isn't just the word; markup tokens like `{bc}`, `{it}`, `{sx|…}` are stripped; first letter capitalized. Entry choice: exact headword first, then an entry listing the word in `meta.stems` (e.g. "ran" → "run"), then cross-reference entries ("plural of mouse"). Synonyms come from the Thesaurus entry with the same headword and part of speech (`meta.syns`), up to 5.
+- Falls back to the Free Dictionary (Wiktionary) when there are no keys, the key is rejected, Merriam-Webster doesn't have the word, or it doesn't answer. The result card always says where the definition came from, and why when it's the fallback.
+- A Thesaurus problem only means no synonyms. A wrong key comes back as plain text with status 200, not as an error.
+- Keys are typed into Settings (Dictionary section, with a Check Keys button), stored in localStorage (`worddeck:mwLearnersKey`, `worddeck:mwThesaurusKey`). Never in the code on GitHub and never in backups.
+- Each saved word records `source`; the word sheet shows "From Merriam-Webster", "From Wiktionary" or "Edited by you". Existing words keep their definitions (use Edit Card to change one).
+- Merriam-Webster sends `access-control-allow-origin: *`, so the phone can call it directly.
+
 ## Design principles
 - Feels native to iOS: system font stack (`-apple-system, system-ui`), large titles, generous spacing, rounded cards, subtle shadows.
 - Supports **light and dark mode** via `prefers-color-scheme`.
@@ -144,7 +155,7 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - Test layouts at iPhone width (~390px) first.
 
 ## Later ideas (not scheduled yet)
-- Explore other dictionary APIs with richer definitions. The Free Dictionary API draws on Wiktionary and can be terse (e.g. "pernicious": "Causing much harm in a subtle way.").
+- (Done: richer definitions via Merriam-Webster Learner's, see "Dictionary sources".)
 
 ## Progress log
 (Claude: append a one-line entry here at the end of each milestone.)
@@ -157,4 +168,5 @@ Put this in `js/srs.js` as pure functions so the logic is easy to test.
 - 2026-12-04 — Milestone 5 (Spaced repetition) built: Again/Hard/Good/Easy with next interval on each button, 20 new cards/day limit, "X due · Y new" header, due status on Deck rows; includes the hint → Again-only change (cache worddeck-v7). Confirmed working on phone.
 - 2026-12-04 — Milestone 6 (Backup) built: Settings sheet from the Deck tab gear with new-cards-per-day stepper, JSON export via the iOS share sheet, merging import with confirmation, 7-day backup reminder (cache worddeck-v8). Confirmed working on phone.
 - 2026-12-09 — Fix: phone wasn't picking up v8. Install now bypasses the browser's HTTP cache, update check on resume, auto-reload on new version, version shown in Settings (cache worddeck-v9). Confirmed working on phone.
-- 2026-12-09 — Milestone 7 (Polish) built: streak + reviewed-today tiles, Deck search, word sheet with edit and delete, card slide/tick/sheet animations, new app icon; stats included in backups (cache worddeck-v10). Awaiting phone test.
+- 2026-12-09 — Milestone 7 (Polish) built: streak + reviewed-today tiles, Deck search, word sheet with edit and delete, card slide/tick/sheet animations, new app icon; stats included in backups (cache worddeck-v10). Confirmed working on phone. All 7 milestones done.
+- 2026-12-09 — Change: Merriam-Webster Learner's definitions + Thesaurus synonyms with your own keys (Settings › Dictionary, Check Keys), Free Dictionary fallback with a note on the result card, `source` saved per word (cache worddeck-v11). Awaiting phone test.
