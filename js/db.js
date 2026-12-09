@@ -150,6 +150,54 @@ export async function putWords(records) {
   });
 }
 
+// One saved word, or null if it isn't in the deck.
+export async function getWord(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction(STORE, 'readonly').objectStore(STORE).get(id);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+// Edit a card's text (part of speech, definition, synonyms).
+// Review progress is never touched. Resolves to the updated record.
+export async function updateWordDetails(id, { partOfSpeech, definition, synonyms }) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    let record = null;
+
+    const getRequest = store.get(id);
+    getRequest.onsuccess = () => {
+      record = getRequest.result || null;
+      if (!record) return;  // deleted meanwhile
+      record.partOfSpeech = partOfSpeech;
+      record.definition = definition;
+      record.synonyms = synonyms.slice(0, 5);
+      record.editedAt = Date.now();
+      store.put(record);
+    };
+
+    tx.oncomplete = () => record ? resolve(record) : reject(new Error('Word not found'));
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Edit was cancelled'));
+  });
+}
+
+// Remove a word (both of its cards) from the deck.
+export async function deleteWord(id) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('Delete was cancelled'));
+  });
+}
+
 function wordId(word) {
   return String(word).trim().toLowerCase();
 }

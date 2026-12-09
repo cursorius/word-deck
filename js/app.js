@@ -3,7 +3,7 @@
 // and registers the service worker.
 
 import { initLookup, focusLookup } from './lookup.js';
-import { renderDeck } from './deck.js';
+import { initDeck, renderDeck } from './deck.js';
 import { initReview, renderReview } from './review.js';
 import { initSettings } from './settings.js';
 
@@ -42,6 +42,7 @@ tabs.forEach((tab) => {
 initLookup();
 initReview();
 initSettings();
+initDeck();
 
 // After an import or a settings change, refresh whichever screen is showing.
 window.addEventListener('worddeck:data-changed', () => {

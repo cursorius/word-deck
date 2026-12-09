@@ -3,6 +3,8 @@
 // export a backup, import a backup.
 
 import { getAllWords, putWords } from './db.js';
+import { openSheet, closeSheet } from './sheet.js';
+import { getReviewLog, setReviewLog, mergeLogs } from './stats.js';
 import { buildBackup, backupFileName, parseBackup, mergeWords, BackupError, MAX_FILE_BYTES } from './backup.js';
 import {
   getNewCardsPerDay, setNewCardsPerDay, setLastBackup, describeLastBackup,
@@ -49,8 +51,7 @@ export function openSettings() {
   updateFooter();
   prepareExport();
   showVersion();
-  if (typeof sheet.showModal === 'function') sheet.showModal();
-  else sheet.setAttribute('open', '');
+  openSheet(sheet);
 }
 
 // Shows which version is installed, read from the service worker's cache
@@ -69,8 +70,7 @@ async function showVersion() {
 }
 
 function closeSettings() {
-  if (typeof sheet.close === 'function') sheet.close();
-  else sheet.removeAttribute('open');
+  closeSheet(sheet);
 }
 
 // ---------- New cards per day ----------
@@ -101,7 +101,7 @@ async function prepareExport() {
   exportButton.disabled = true;
   try {
     const words = await getAllWords();
-    const json = JSON.stringify(buildBackup(words, { newCardsPerDay: getNewCardsPerDay() }), null, 1);
+    const json = JSON.stringify(buildBackup(words, { newCardsPerDay: getNewCardsPerDay() }, Date.now(), getReviewLog()), null, 1);
     const file = new File([json], backupFileName(), { type: 'application/json' });
     prepared = { file, wordCount: words.length };
   } catch (err) {
@@ -155,8 +155,12 @@ async function importBackup(file) {
     const { toWrite, added, updated, kept } = mergeWords(existing, backup.words);
     const limit = backup.settings.newCardsPerDay;
     const limitChanges = limit !== undefined && limit !== getNewCardsPerDay();
+    // Study history (streak, reviews per day) is merged quietly: it can only grow.
+    const mergeHistory = () => setReviewLog(mergeLogs(getReviewLog(), backup.reviewLog));
 
     if (!toWrite.length && !limitChanges) {
+      mergeHistory();
+      dataChanged();
       setStatus(`Nothing to import: your deck already has everything in this backup (${backup.words.length} ${backup.words.length === 1 ? 'word' : 'words'}).`, 'ok');
       return;
     }
@@ -175,6 +179,7 @@ async function importBackup(file) {
 
     if (toWrite.length) await putWords(toWrite);
     if (limitChanges) { setNewCardsPerDay(limit); showLimit(); }
+    mergeHistory();
 
     let message = `Imported: ${added} added, ${updated} updated, ${kept} unchanged.`;
     if (backup.skipped) message += ` ${backup.skipped} damaged ${backup.skipped === 1 ? 'entry was' : 'entries were'} skipped.`;

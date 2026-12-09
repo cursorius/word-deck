@@ -4,7 +4,7 @@
 // IMPORTANT: bump CACHE_VERSION on every release, or phones will keep
 // showing the old version.
 
-const CACHE_VERSION = 'worddeck-v9';
+const CACHE_VERSION = 'worddeck-v10';
 
 const APP_SHELL = [
   './',
@@ -21,6 +21,10 @@ const APP_SHELL = [
   './js/dictionary.js',
   './js/lookup.js',
   './js/review.js',
+  './js/sheet.js',
+  './js/stats.js',
+  './js/ui.js',
+  './js/word.js',
   './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
